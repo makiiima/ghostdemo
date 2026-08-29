@@ -1,7 +1,7 @@
 extends Node
 ## 数据目录服务：加载 JSON、索引、校验。不负责存档。
 
-const TABLES := ["rounds", "cards", "targets", "compiler_rules", "enemies", "upgrades", "meta_skills", "settlement_rules", "endings", "tuning"]
+const TABLES := ["rounds", "cards", "targets", "compiler_rules", "enemies", "upgrades", "meta_skills", "settlement_rules", "endings", "combat_events", "tuning"]
 const PARAM_KEYS := ["accuracy", "professionalism", "rumor", "value"]
 
 var data: Dictionary = {}
@@ -54,9 +54,11 @@ func validate() -> Array:
 	var skills: Array = data["meta_skills"]["meta_skills"]
 	var endings: Array = data["endings"]["endings"]
 	var rules: Dictionary = data["compiler_rules"]
+	var combat_events_arr: Array = data["combat_events"]["combat_events"]
 
 	var target_ids := _check_unique(errors, targets, "target_id", "targets")
 	var enemy_ids := _check_unique(errors, enemies, "enemy_id", "enemies")
+	var event_ids := _check_unique(errors, combat_events_arr, "event_id", "combat_events")
 	_check_unique(errors, rounds, "round_id", "rounds")
 	_check_unique(errors, cards, "card_id", "cards")
 	_check_unique(errors, upgrades, "upgrade_id", "upgrades")
@@ -71,10 +73,15 @@ func validate() -> Array:
 		if int(r.get("round_index", -1)) != expected_index:
 			errors.append("%s: round_index 应为 %d" % [rid, expected_index])
 		expected_index += 1
-		if not target_ids.has(str(r.get("target_id", ""))):
-			errors.append("%s: 目标群体引用缺失 %s" % [rid, str(r.get("target_id", ""))])
 		if int(r.get("chapter_index", 0)) < 1:
 			errors.append("%s: chapter_index 必须 ≥ 1" % rid)
+		var pool: Array = r.get("target_pool", [])
+		if pool.is_empty():
+			errors.append("%s: 缺少 target_pool" % rid)
+		else:
+			for tid in pool:
+				if not target_ids.has(str(tid)):
+					errors.append("%s: target_pool 引用缺失 %s" % [rid, str(tid)])
 		if float(r.get("combat_duration", 0)) <= 0:
 			errors.append("%s: combat_duration 必须为正" % rid)
 
@@ -146,6 +153,8 @@ func validate() -> Array:
 				errors.append("%s/%s: 有效参数变化不足 2 项" % [cid, oid])
 			if not tags.has(str(opt.get("tag", ""))):
 				errors.append("%s/%s: 未知标签 %s" % [cid, oid, str(opt.get("tag", ""))])
+			if opt.has("combat_event") and not event_ids.has(str(opt["combat_event"])):
+				errors.append("%s/%s: combat_event 引用缺失 %s" % [cid, oid, str(opt["combat_event"])])
 
 	for u in upgrades:
 		var uid := str(u.get("upgrade_id", ""))
@@ -173,6 +182,34 @@ func validate() -> Array:
 			has_always = true
 	if not has_always:
 		errors.append("endings 缺少 always 兜底结局")
+
+	var known_kinds := ["fire_rate_mult", "spawn_wave", "like_mult", "remove_enemy", "enemy_speed_mult"]
+	var known_rarity := ["common", "rare", "epic"]
+	for ev in combat_events_arr:
+		var evid := str(ev.get("event_id", ""))
+		if not known_kinds.has(str(ev.get("kind", ""))):
+			errors.append("%s: 未知 kind %s" % [evid, str(ev.get("kind", ""))])
+		if not known_rarity.has(str(ev.get("rarity", ""))):
+			errors.append("%s: 未知 rarity %s" % [evid, str(ev.get("rarity", ""))])
+		var p: Dictionary = ev.get("params", {})
+		match str(ev.get("kind", "")):
+			"fire_rate_mult":
+				if not p.has("mult") or not p.has("duration"):
+					errors.append("%s: fire_rate_mult 需要 mult/duration" % evid)
+			"spawn_wave":
+				if not enemy_ids.has(str(p.get("enemy_id", ""))):
+					errors.append("%s: spawn_wave 敌人引用缺失" % evid)
+			"like_mult":
+				if not p.has("mult") or not p.has("duration"):
+					errors.append("%s: like_mult 需要 mult/duration" % evid)
+				if p.has("wave_enemy") and not enemy_ids.has(str(p["wave_enemy"])):
+					errors.append("%s: like_mult wave_enemy 引用缺失" % evid)
+			"remove_enemy":
+				if not enemy_ids.has(str(p.get("enemy_id", ""))):
+					errors.append("%s: remove_enemy 敌人引用缺失" % evid)
+			"enemy_speed_mult":
+				if not p.has("mult") or not p.has("duration"):
+					errors.append("%s: enemy_speed_mult 需要 mult/duration" % evid)
 
 	var tuning: Dictionary = data["tuning"]["tuning"]
 	var required_tuning := {

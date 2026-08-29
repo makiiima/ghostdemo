@@ -15,24 +15,12 @@ static func compile(round_def: Dictionary, target_def: Dictionary, draft: Dictio
 	var tags: Array = draft.get("tags", [])
 	var causes: Array = []
 
-	for rule in rules.get("param_rules", []):
-		var v := int(params.get(str(rule["param"]), 0))
-		var threshold := int(rule["threshold"])
-		var triggered: bool
-		if str(rule["op"]) == "below":
-			triggered = v < threshold
-		else:
-			triggered = v > threshold
-		if triggered:
-			var eid := str(rule["enemy"])
-			weights[eid] = int(weights.get(eid, 0)) + int(rule["weight_add"])
-			causes.append({ "cause": str(rule["cause"]), "impact": int(rule["weight_add"]) })
-
-	for rule in rules.get("tag_rules", []):
-		if tags.has(str(rule["tag"])):
-			var eid2 := str(rule["enemy"])
-			weights[eid2] = int(weights.get(eid2, 0)) + int(rule["weight_add"])
-			causes.append({ "cause": str(rule["cause"]), "impact": int(rule["weight_add"]) })
+	_apply_rule_list(rules.get("param_rules", []), params, tags, weights, causes, false)
+	_apply_rule_list(rules.get("tag_rules", []), params, tags, weights, causes, true)
+	# 目标群体专属规则（同一 schema，叠加在全局规则之后）
+	var exclusive: Dictionary = target_def.get("exclusive_rules", {})
+	_apply_rule_list(exclusive.get("param_rules", []), params, tags, weights, causes, false)
+	_apply_rule_list(exclusive.get("tag_rules", []), params, tags, weights, causes, true)
 
 	for id in weights.keys():
 		weights[id] = maxi(0, int(weights[id]))
@@ -93,3 +81,17 @@ static func compile(round_def: Dictionary, target_def: Dictionary, draft: Dictio
 		"cause_lines": cause_lines,
 		"config_hash": str(hash(hash_src)),
 	}
+
+static func _apply_rule_list(rule_list: Array, params: Dictionary, tags: Array, weights: Dictionary, causes: Array, is_tag: bool) -> void:
+	for rule in rule_list:
+		var triggered := false
+		if is_tag:
+			triggered = tags.has(str(rule["tag"]))
+		else:
+			var v := int(params.get(str(rule["param"]), 0))
+			var threshold := int(rule["threshold"])
+			triggered = (v < threshold) if str(rule["op"]) == "below" else (v > threshold)
+		if triggered:
+			var eid := str(rule["enemy"])
+			weights[eid] = int(weights.get(eid, 0)) + int(rule["weight_add"])
+			causes.append({ "cause": str(rule["cause"]), "impact": int(rule["weight_add"]) })

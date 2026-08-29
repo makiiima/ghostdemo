@@ -17,6 +17,7 @@ func new_game(seed_value: int = -1) -> void:
 		"stats": { "fame": 0, "credibility": 0, "controversy": 0, "corporate": 0, "exposure": 0, "likes_total": 0 },
 		"skills": [],
 		"card_history": {},
+		"round_targets": {},
 		"current_draft": null,
 		"last_battle_result": null,
 		"last_settlement": null,
@@ -29,7 +30,21 @@ func current_round() -> Dictionary:
 	return DataCatalog.get_by_id("rounds", "round_id", "round_%02d" % int(state["round_index"]))
 
 func target_def() -> Dictionary:
-	return DataCatalog.get_by_id("targets", "target_id", str(current_round().get("target_id", "")))
+	return DataCatalog.get_by_id("targets", "target_id", resolve_target())
+
+## 从轮次候选池随机决定本轮受众（种子派生，结果写档固化）。
+func resolve_target() -> String:
+	var r := current_round()
+	var pool: Array = r.get("target_pool", [])
+	if pool.is_empty():
+		pool = [str(r.get("target_id", "FACTION_A"))]
+	var key := str(state["round_index"])
+	if not state.get("round_targets", {}).has(key):
+		var rng := rng_for("target")
+		state["round_targets"] = state.get("round_targets", {})
+		state["round_targets"][key] = str(pool[rng.randi_range(0, pool.size() - 1)])
+		SaveService.save_campaign(state)
+	return str(state["round_targets"][key])
 
 func is_final_round_done() -> bool:
 	return int(state["round_index"]) >= total_rounds()
@@ -96,7 +111,7 @@ func _draw_card_for(slot_type: String) -> Dictionary:
 			used[str(c["card_id"])] = true
 	var ctx := {
 		"chapter_index": int(current_round().get("chapter_index", 1)),
-		"target_id": str(current_round().get("target_id", "")),
+		"target_id": resolve_target(),
 		"tags": d.get("tags", []),
 	}
 	var seed := int(rng_for("card").seed) + int(d["draw_count"]) * 7919
@@ -170,6 +185,34 @@ func compile_preview() -> Dictionary:
 
 func tuning() -> Dictionary:
 	return DataCatalog.get_dict("tuning").get("tuning", {})
+
+## 收集本轮草稿已选选项绑定的战斗事件（去重，按选择顺序）。
+func draft_events() -> Array:
+	var d := current_draft()
+	if d.is_empty():
+		return []
+	var by_id := {}
+	for e in DataCatalog.get_table("combat_events"):
+		by_id[str(e["event_id"])] = e
+	var out: Array = []
+	var seen := {}
+	for c in d.get("choices", []):
+		var opt := _option_def(str(c.get("card_id", "")), str(c.get("option_id", "")))
+		if opt.is_empty() or not opt.has("combat_event"):
+			continue
+		var eid := str(opt["combat_event"])
+		if by_id.has(eid) and not seen.has(eid):
+			seen[eid] = true
+			out.append(by_id[eid])
+	return out
+
+func _option_def(card_id: String, option_id: String) -> Dictionary:
+	for c in DataCatalog.get_table("cards"):
+		if str(c["card_id"]) == card_id:
+			for opt in c.get("options", []):
+				if str(opt["option_id"]) == option_id:
+					return opt
+	return {}
 
 func _enemy_defs() -> Dictionary:
 	var defs := {}

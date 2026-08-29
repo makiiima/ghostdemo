@@ -6,11 +6,11 @@ extends Control
 ##   Tab4 数据校验：随时运行 validate，查看各表行数
 ## 打开方式：主菜单 → 调试工具，或 GameFlow.goto("lab")
 
-const TABLE_FILES := ["rounds", "cards", "targets", "compiler_rules", "enemies", "upgrades", "meta_skills", "settlement_rules", "endings", "tuning"]
+const TABLE_FILES := ["rounds", "cards", "targets", "compiler_rules", "enemies", "upgrades", "meta_skills", "settlement_rules", "endings", "combat_events", "tuning"]
 const TABLE_NAMES := {
 	"rounds": "轮次", "cards": "视频卡", "targets": "目标群体", "compiler_rules": "编译规则",
 	"enemies": "敌人", "upgrades": "局内升级", "meta_skills": "永久技能",
-	"settlement_rules": "结算规则", "endings": "结局", "tuning": "全局调参",
+	"settlement_rules": "结算规则", "endings": "结局", "combat_events": "战斗事件", "tuning": "全局调参",
 }
 
 var tabs: TabContainer
@@ -18,6 +18,8 @@ var tabs: TabContainer
 # Tab1 实验台
 var round_option: OptionButton
 var round_ids: Array = []
+var target_option: OptionButton
+var target_ids: Array = []
 var seed_spin: SpinBox
 var exposure_spin: SpinBox
 var param_sliders := {}
@@ -85,10 +87,18 @@ func _build_lab() -> Control:
 	var round_box := VBoxContainer.new()
 	round_box.add_child(_mk_label("轮次"))
 	round_option = OptionButton.new()
-	round_option.custom_minimum_size = Vector2(240, 0)
+	round_option.custom_minimum_size = Vector2(220, 0)
 	round_option.item_selected.connect(func(_i): _recompile())
 	round_box.add_child(round_option)
 	top.add_child(round_box)
+
+	var target_box := VBoxContainer.new()
+	target_box.add_child(_mk_label("目标群体"))
+	target_option = OptionButton.new()
+	target_option.custom_minimum_size = Vector2(170, 0)
+	target_option.item_selected.connect(func(_i): _recompile())
+	target_box.add_child(target_option)
+	top.add_child(target_box)
 
 	var seed_box := VBoxContainer.new()
 	seed_box.add_child(_mk_label("round_seed"))
@@ -201,7 +211,10 @@ func _compile_for(round_idx: int, params: Dictionary, tags: Array) -> Dictionary
 	var rounds := DataCatalog.get_table("rounds")
 	var idx := clampi(round_idx, 0, rounds.size() - 1)
 	var round_def: Dictionary = rounds[idx]
-	var target := DataCatalog.get_by_id("targets", "target_id", str(round_def["target_id"]))
+	var tid := "FACTION_A"
+	if target_option.selected >= 0 and target_option.selected < target_ids.size():
+		tid = str(target_ids[target_option.selected])
+	var target := DataCatalog.get_by_id("targets", "target_id", tid)
 	var snapshot := {
 		"exposure": int(exposure_spin.value),
 		"skills": [],
@@ -275,6 +288,7 @@ func _compare_vectors() -> void:
 
 func _refresh_lab_data() -> void:
 	_rebuild_round_option()
+	_rebuild_target_option()
 	_rebuild_tags()
 	for k in param_value_labels:
 		param_value_labels[k].text = str(int(param_sliders[k].value))
@@ -290,6 +304,17 @@ func _rebuild_round_option() -> void:
 		round_ids.append(str(r["round_id"]))
 		round_option.add_item("%s · %s" % [str(r["chapter"]), str(r["title"])])
 	round_option.select(maxi(0, round_ids.find(keep)))
+
+func _rebuild_target_option() -> void:
+	var keep := ""
+	if target_option.selected >= 0 and target_option.selected < target_ids.size():
+		keep = str(target_ids[target_option.selected])
+	target_option.clear()
+	target_ids = []
+	for t in DataCatalog.get_table("targets"):
+		target_ids.append(str(t["target_id"]))
+		target_option.add_item(str(t["name"]))
+	target_option.select(maxi(0, target_ids.find(keep)))
 
 func _rebuild_tags() -> void:
 	var checked := {}

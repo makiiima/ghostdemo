@@ -4,6 +4,7 @@
       "target_id": "FACTION_A",
       "name": "软脑网络",
       "description": "二次元核心玩家聚集地，粉丝热衷逐帧找漏洞、要求设定自洽，查证与逻辑质疑密度极高。",
+      "briefing": "软脑网络的雷区是自洽性：讲不通的地方一定会被揪出来。",
       "comfort_zone": {
         "accuracy": [55, 100],
         "professionalism": [45, 80],
@@ -16,6 +17,198 @@
         "nitpicker": 25,
         "wall_of_text": 5,
         "report_bot": 5
+      },
+      "exclusive_rules": {
+        "param_rules": [
+          {
+            "rule_id": "a_low_accuracy_fact_checker",
+            "priority": 10,
+            "param": "accuracy",
+            "op": "below",
+            "threshold": 40,
+            "enemy": "fact_checker",
+            "weight_add": 22,
+            "cause": "软脑网络：准确度低于40，查证党闻讯而来"
+          },
+          {
+            "rule_id": "a_high_accuracy_suppress",
+            "priority": 10,
+            "param": "accuracy",
+            "op": "above",
+            "threshold": 70,
+            "enemy": "fact_checker",
+            "weight_add": -20,
+            "cause": "软脑网络：高准确度让查证党无话可说"
+          },
+          {
+            "rule_id": "a_low_pro_nitpicker",
+            "priority": 10,
+            "param": "professionalism",
+            "op": "below",
+            "threshold": 35,
+            "enemy": "nitpicker",
+            "weight_add": 25,
+            "cause": "软脑网络：专业度不足，杠精成群出现"
+          }
+        ],
+        "tag_rules": [
+          {
+            "rule_id": "a_tag_cited_source",
+            "priority": 10,
+            "tag": "cited_source",
+            "enemy": "fact_checker",
+            "weight_add": -15,
+            "cause": "软脑网络：引用了来源，查证党难以发挥"
+          },
+          {
+            "rule_id": "a_tag_anon_leak",
+            "priority": 10,
+            "tag": "anon_leak",
+            "enemy": "fact_checker",
+            "weight_add": 20,
+            "cause": "软脑网络：匿名爆料，人人都要来验证真假"
+          }
+        ]
+      }
+    },
+    {
+      "target_id": "FACTION_B",
+      "name": "饭盒游戏",
+      "description": "重视内容与大方向的'饭盒人'：对考据和立场极其敏感，讲逻辑可以讲通，立场翻车直接小作文审判。",
+      "briefing": "饭盒人的雷区是立场：内容可以吵，屁股不能歪。",
+      "comfort_zone": {
+        "accuracy": [50, 90],
+        "professionalism": [55, 90],
+        "rumor": [0, 40],
+        "value": [35, 75]
+      },
+      "base_weights": {
+        "casual_comment": 40,
+        "fact_checker": 15,
+        "nitpicker": 10,
+        "wall_of_text": 25,
+        "report_bot": 10
+      },
+      "exclusive_rules": {
+        "param_rules": [
+          {
+            "rule_id": "b_high_value_wall",
+            "priority": 10,
+            "param": "value",
+            "op": "above",
+            "threshold": 70,
+            "enemy": "wall_of_text",
+            "weight_add": 20,
+            "cause": "饭盒游戏：上价值过高，饭盒人写小作文审判"
+          },
+          {
+            "rule_id": "b_high_rumor_leak",
+            "priority": 10,
+            "param": "rumor",
+            "op": "above",
+            "threshold": 60,
+            "enemy": "casual_comment",
+            "weight_add": -15,
+            "cause": "饭盒游戏：低俗造谣让人直接划走"
+          }
+        ],
+        "tag_rules": [
+          {
+            "rule_id": "b_tag_split",
+            "priority": 10,
+            "tag": "split_faction",
+            "enemy": "wall_of_text",
+            "weight_add": 15,
+            "cause": "饭盒游戏：分裂阵营，双方写小作文对线"
+          },
+          {
+            "rule_id": "b_tag_data",
+            "priority": 10,
+            "tag": "data_table",
+            "enemy": "wall_of_text",
+            "weight_add": -10,
+            "cause": "饭盒游戏：数据扎实，审判者无从下笔"
+          }
+        ]
+      }
+    },
+    {
+      "target_id": "FACTION_C",
+      "name": "卡了网络",
+      "description": "极易被煽动的'卡了人'：一点就着，红蓝两派随时开战，同派有人阵亡只会让活着的更疯。",
+      "briefing": "卡了人的雷区是情绪：这里不看逻辑，看谁的声音大。",
+      "comfort_zone": {
+        "accuracy": [30, 70],
+        "professionalism": [20, 60],
+        "rumor": [30, 80],
+        "value": [40, 90]
+      },
+      "base_weights": {
+        "casual_comment": 35,
+        "fact_checker": 10,
+        "nitpicker": 10,
+        "wall_of_text": 10,
+        "report_bot": 5,
+        "faction_red": 15,
+        "faction_blue": 15
+      },
+      "exclusive_rules": {
+        "param_rules": [
+          {
+            "rule_id": "c_high_rumor_red",
+            "priority": 10,
+            "param": "rumor",
+            "op": "above",
+            "threshold": 50,
+            "enemy": "faction_red",
+            "weight_add": 15,
+            "cause": "卡了网络：话题够辣，红派率先下场"
+          },
+          {
+            "rule_id": "c_high_rumor_blue",
+            "priority": 10,
+            "param": "rumor",
+            "op": "above",
+            "threshold": 50,
+            "enemy": "faction_blue",
+            "weight_add": 15,
+            "cause": "卡了网络：话题够辣，蓝派随即参战"
+          }
+        ],
+        "tag_rules": [
+          {
+            "rule_id": "c_tag_split_red",
+            "priority": 10,
+            "tag": "split_faction",
+            "enemy": "faction_red",
+            "weight_add": 20,
+            "cause": "卡了网络：分裂阵营，红派集结"
+          },
+          {
+            "rule_id": "c_tag_split_blue",
+            "priority": 10,
+            "tag": "split_faction",
+            "enemy": "faction_blue",
+            "weight_add": 20,
+            "cause": "卡了网络：分裂阵营，蓝派集结"
+          },
+          {
+            "rule_id": "c_tag_attack_blue",
+            "priority": 10,
+            "tag": "personal_attack",
+            "enemy": "faction_blue",
+            "weight_add": 15,
+            "cause": "卡了网络：人身攻击，蓝派被激怒"
+          },
+          {
+            "rule_id": "c_tag_cited_calm",
+            "priority": 10,
+            "tag": "cited_source",
+            "enemy": "faction_red",
+            "weight_add": -10,
+            "cause": "卡了网络：有理有据，红派不敢乱来"
+          }
+        ]
       }
     }
   ]

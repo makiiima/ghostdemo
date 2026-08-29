@@ -1,0 +1,44 @@
+{
+  "combat_events": [
+    {
+      "event_id": "ev_viral_boost",
+      "name": "上了热门",
+      "desc": "视频冲进热门榜：回复弹射速大幅提升，但评论区也被冲得更快！",
+      "rarity": "rare",
+      "kind": "fire_rate_mult",
+      "params": { "mult": 0.6, "duration": 15.0, "spawn_mult": 1.35 }
+    },
+    {
+      "event_id": "ev_report_wave",
+      "name": "举报潮",
+      "desc": "匿名消息引来举报机集群，注意走位！",
+      "rarity": "common",
+      "kind": "spawn_wave",
+      "params": { "enemy_id": "report_bot", "count": 4 }
+    },
+    {
+      "event_id": "ev_fan_flood",
+      "name": "粉丝团支援",
+      "desc": "粉丝涌入评论区：路人评论变多，但期间点赞收益翻倍！",
+      "rarity": "rare",
+      "kind": "like_mult",
+      "params": { "mult": 2.0, "duration": 20.0, "wave_enemy": "casual_comment", "wave_count": 5 }
+    },
+    {
+      "event_id": "ev_calm_down",
+      "name": "有理有据",
+      "desc": "来源扎实，场上所有查证党哑口无言，全部退场！",
+      "rarity": "epic",
+      "kind": "remove_enemy",
+      "params": { "enemy_id": "fact_checker" }
+    },
+    {
+      "event_id": "ev_tempers",
+      "name": "火气上头",
+      "desc": "对线白热化：全体敌人加速，注意走位！",
+      "rarity": "common",
+      "kind": "enemy_speed_mult",
+      "params": { "mult": 1.25, "duration": 10.0 }
+    }
+  ]
+}

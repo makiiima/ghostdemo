@@ -52,7 +52,8 @@
           "text": "玄学抽卡：凌晨三点出货秘籍",
           "deltas": { "accuracy": -14, "rumor": 10, "professionalism": -4 },
           "tag": "unverified_claim",
-          "hint": "娱乐性强，但会被抓漏洞"
+          "hint": "娱乐性强，但会被抓漏洞",
+          "combat_event": "ev_report_wave"
         }
       ]
     },
@@ -80,7 +81,8 @@
           "text": "吐槽主角洗白生硬到脚趾抠地",
           "deltas": { "accuracy": -6, "rumor": 8, "value": 8 },
           "tag": "personal_attack",
-          "hint": "情绪共鸣强，杠精也强"
+          "hint": "情绪共鸣强，杠精也强",
+          "combat_event": "ev_tempers"
         }
       ]
     },
@@ -129,14 +131,16 @@
           "text": "搬运官方访谈并逐条求证",
           "deltas": { "accuracy": 12, "professionalism": 6, "rumor": -4 },
           "tag": "cited_source",
-          "hint": "可信度上升，话题偏稳"
+          "hint": "可信度上升，话题偏稳",
+          "combat_event": "ev_calm_down"
         },
         {
           "option_id": "t05_b",
           "text": "匿名爆料：听说内部已经乱了",
           "deltas": { "rumor": 16, "value": 8, "accuracy": -6 },
           "tag": "anon_leak",
-          "hint": "流量爆炸，人人来验真假"
+          "hint": "流量爆炸，人人来验真假",
+          "combat_event": "ev_report_wave"
         }
       ]
     },
@@ -164,7 +168,8 @@
           "text": "集中开炮：最烂的那家出来挨打",
           "deltas": { "rumor": 12, "value": 14, "accuracy": -8 },
           "tag": "personal_attack",
-          "hint": "阵营凝聚，对线升级"
+          "hint": "阵营凝聚，对线升级",
+          "combat_event": "ev_tempers"
         }
       ]
     },
@@ -185,7 +190,8 @@
           "text": "认真还原人设的同人短剧",
           "deltas": { "accuracy": 6, "professionalism": 6, "rumor": -4 },
           "tag": "fan_service",
-          "hint": "粉丝满意，路人围观点赞"
+          "hint": "粉丝满意，路人围观点赞",
+          "combat_event": "ev_fan_flood"
         },
         {
           "option_id": "t07_b",
@@ -241,7 +247,8 @@
           "text": "趁热打铁做续集蹭官方流量",
           "deltas": { "accuracy": 6, "rumor": 6, "value": 4 },
           "tag": "hot_topic",
-          "hint": "热度延续，也有点浮躁"
+          "hint": "热度延续，也有点浮躁",
+          "combat_event": "ev_viral_boost"
         },
         {
           "option_id": "s01_b",
@@ -269,7 +276,8 @@
           "text": "答应老粉，少做争议内容",
           "deltas": { "rumor": -10, "accuracy": 6, "professionalism": 4 },
           "tag": "fan_service",
-          "hint": "老粉欣慰，路人觉得无趣"
+          "hint": "老粉欣慰，路人觉得无趣",
+          "combat_event": "ev_fan_flood"
         },
         {
           "option_id": "s02_b",
@@ -297,7 +305,8 @@
           "text": "整理完整时间线后理性发声",
           "deltas": { "accuracy": 12, "value": 8, "rumor": -4 },
           "tag": "cited_source",
-          "hint": "信誉积累，热点也有份"
+          "hint": "信誉积累，热点也有份",
+          "combat_event": "ev_calm_down"
         },
         {
           "option_id": "s03_b",
@@ -389,6 +398,286 @@
           "deltas": { "rumor": 8, "value": 6, "professionalism": -4 },
           "tag": "hot_topic",
           "hint": "爆发力强，稳定性差"
+        }
+      ]
+    },
+    {
+      "card_id": "card_t09",
+      "card_type": "target",
+      "target_ids": ["FACTION_B"],
+      "chapter_min": 1,
+      "chapter_max": 9,
+      "weight": 100,
+      "cooldown_runs": 3,
+      "required_tags": [],
+      "blocked_tags": [],
+      "title": "版本大方向盘点",
+      "options": [
+        {
+          "option_id": "t09_a",
+          "text": "系统梳理未来半年的更新方向",
+          "deltas": { "accuracy": 8, "professionalism": 10, "value": 6 },
+          "tag": "comparison",
+          "hint": "饭盒人认可的大局观"
+        },
+        {
+          "option_id": "t09_b",
+          "text": "直接唱衰：这游戏要凉",
+          "deltas": { "rumor": 12, "value": 8, "accuracy": -6 },
+          "tag": "clickbait",
+          "hint": "流量高，但会被逐条反驳"
+        }
+      ]
+    },
+    {
+      "card_id": "card_t10",
+      "card_type": "target",
+      "target_ids": ["FACTION_B"],
+      "chapter_min": 1,
+      "chapter_max": 9,
+      "weight": 100,
+      "cooldown_runs": 3,
+      "required_tags": [],
+      "blocked_tags": [],
+      "title": "开发组专访追更",
+      "options": [
+        {
+          "option_id": "t10_a",
+          "text": "全程引用原话逐段解读",
+          "deltas": { "accuracy": 10, "professionalism": 8, "rumor": -4 },
+          "tag": "cited_source",
+          "hint": "考据党满意，立场稳"
+        },
+        {
+          "option_id": "t10_b",
+          "text": "春秋笔法剪辑引战",
+          "deltas": { "rumor": 14, "value": 8, "accuracy": -6 },
+          "tag": "split_faction",
+          "hint": "小作文审判预警"
+        }
+      ]
+    },
+    {
+      "card_id": "card_t11",
+      "card_type": "target",
+      "target_ids": ["FACTION_B"],
+      "chapter_min": 1,
+      "chapter_max": 9,
+      "weight": 90,
+      "cooldown_runs": 3,
+      "required_tags": [],
+      "blocked_tags": [],
+      "title": "万字长文拆解",
+      "options": [
+        {
+          "option_id": "t11_a",
+          "text": "拆解玩法循环与商业化设计",
+          "deltas": { "accuracy": 8, "professionalism": 14, "rumor": -6 },
+          "tag": "data_table",
+          "hint": "内容向的硬通货"
+        },
+        {
+          "option_id": "t11_b",
+          "text": "只讲情绪不讲论据",
+          "deltas": { "value": 10, "rumor": 10, "accuracy": -8 },
+          "tag": "personal_attack",
+          "hint": "上价值过头会被审判"
+        }
+      ]
+    },
+    {
+      "card_id": "card_t12",
+      "card_type": "target",
+      "target_ids": ["FACTION_C"],
+      "chapter_min": 1,
+      "chapter_max": 9,
+      "weight": 100,
+      "cooldown_runs": 3,
+      "required_tags": [],
+      "blocked_tags": [],
+      "title": "站队话题",
+      "options": [
+        {
+          "option_id": "t12_a",
+          "text": "明确站队带节奏",
+          "deltas": { "rumor": 14, "value": 12, "accuracy": -8 },
+          "tag": "split_faction",
+          "hint": "红蓝开战，热度拉满"
+        },
+        {
+          "option_id": "t12_b",
+          "text": "两边都不帮，理性梳理",
+          "deltas": { "accuracy": 10, "rumor": -8 },
+          "tag": "cited_source",
+          "hint": "卡了人嫌你无趣"
+        }
+      ]
+    },
+    {
+      "card_id": "card_t13",
+      "card_type": "target",
+      "target_ids": ["FACTION_C"],
+      "chapter_min": 1,
+      "chapter_max": 9,
+      "weight": 100,
+      "cooldown_runs": 3,
+      "required_tags": [],
+      "blocked_tags": [],
+      "title": "梗图大战",
+      "options": [
+        {
+          "option_id": "t13_a",
+          "text": "连夜造梗图拱火",
+          "deltas": { "rumor": 12, "value": 6, "professionalism": -4 },
+          "tag": "hot_topic",
+          "hint": "传播极快，火也烧到自己"
+        },
+        {
+          "option_id": "t13_b",
+          "text": "制止玩梗，呼吁理性",
+          "deltas": { "rumor": -10, "professionalism": 6 },
+          "tag": "schedule",
+          "hint": "降温，但也掉热度"
+        }
+      ]
+    },
+    {
+      "card_id": "card_t14",
+      "card_type": "target",
+      "target_ids": ["FACTION_C"],
+      "chapter_min": 1,
+      "chapter_max": 9,
+      "weight": 90,
+      "cooldown_runs": 3,
+      "required_tags": [],
+      "blocked_tags": [],
+      "title": "节奏反噬",
+      "options": [
+        {
+          "option_id": "t14_a",
+          "text": "反向带节奏收割对立派",
+          "deltas": { "rumor": 16, "value": 8, "accuracy": -10 },
+          "tag": "split_faction",
+          "hint": "饮鸩止渴的流量"
+        },
+        {
+          "option_id": "t14_b",
+          "text": "公开道歉澄清争议",
+          "deltas": { "rumor": -12, "value": -4, "accuracy": 6 },
+          "tag": "cited_source",
+          "hint": "止损，但显得软弱"
+        }
+      ]
+    },
+    {
+      "card_id": "card_s04",
+      "card_type": "story",
+      "target_ids": [],
+      "chapter_min": 1,
+      "chapter_max": 9,
+      "weight": 90,
+      "cooldown_runs": 3,
+      "required_tags": [],
+      "blocked_tags": [],
+      "title": "二创圈吵架了",
+      "options": [
+        {
+          "option_id": "s04_a",
+          "text": "下场劝架，各打五十大板",
+          "deltas": { "accuracy": 6, "rumor": -6 },
+          "tag": "cited_source",
+          "hint": "两边不讨好，但稳"
+        },
+        {
+          "option_id": "s04_b",
+          "text": "拉一派打一派",
+          "deltas": { "rumor": 12, "value": 8, "accuracy": -6 },
+          "tag": "split_faction",
+          "hint": "阵营撕裂，流量飞涨"
+        }
+      ]
+    },
+    {
+      "card_id": "card_s05",
+      "card_type": "story",
+      "target_ids": [],
+      "chapter_min": 1,
+      "chapter_max": 9,
+      "weight": 80,
+      "cooldown_runs": 3,
+      "required_tags": [],
+      "blocked_tags": [],
+      "title": "弹幕里有人开盒你",
+      "options": [
+        {
+          "option_id": "s05_a",
+          "text": "公开声明并保留证据",
+          "deltas": { "value": 8, "rumor": -6 },
+          "tag": "cited_source",
+          "hint": "姿态端正，赢得尊重"
+        },
+        {
+          "option_id": "s05_b",
+          "text": "反挂回去，以暴制暴",
+          "deltas": { "rumor": 14, "value": 10, "accuracy": -8 },
+          "tag": "personal_attack",
+          "hint": "极度危险，但很上头"
+        }
+      ]
+    },
+    {
+      "card_id": "card_m04",
+      "card_type": "mechanic",
+      "target_ids": [],
+      "chapter_min": 1,
+      "chapter_max": 9,
+      "weight": 90,
+      "cooldown_runs": 3,
+      "required_tags": [],
+      "blocked_tags": [],
+      "title": "粉丝群运营",
+      "options": [
+        {
+          "option_id": "m04_a",
+          "text": "建群深耕核心粉丝",
+          "deltas": { "professionalism": 8, "rumor": -4 },
+          "tag": "fan_service",
+          "hint": "基本盘稳固"
+        },
+        {
+          "option_id": "m04_b",
+          "text": "放养，让粉丝自发安利",
+          "deltas": { "rumor": 6, "value": 6 },
+          "tag": "hot_topic",
+          "hint": "不可控但免费流量"
+        }
+      ]
+    },
+    {
+      "card_id": "card_m05",
+      "card_type": "mechanic",
+      "target_ids": [],
+      "chapter_min": 1,
+      "chapter_max": 9,
+      "weight": 90,
+      "cooldown_runs": 3,
+      "required_tags": [],
+      "blocked_tags": [],
+      "title": "联名合作邀约",
+      "options": [
+        {
+          "option_id": "m05_a",
+          "text": "接受联名，商业化试水",
+          "deltas": { "rumor": 6, "value": 8, "professionalism": -4 },
+          "tag": "collab",
+          "hint": "收益与争议并存"
+        },
+        {
+          "option_id": "m05_b",
+          "text": "拒绝并嘲讽同行接烂钱",
+          "deltas": { "rumor": 10, "value": 8, "accuracy": -6 },
+          "tag": "personal_attack",
+          "hint": "立人设，树敌无数"
         }
       ]
     }

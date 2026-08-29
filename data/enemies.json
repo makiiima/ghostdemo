@@ -53,7 +53,7 @@
       "like_value": 4,
       "color": "#ba68c8",
       "desc": "巨大的高血量气泡，缓慢下压，撞击伤害 2。",
-      "trigger": "上价值>70 或分裂阵营标签会引来。"
+      "trigger": "上价值>70 或分裂阵营标签会引来；数据表格标签会减少。"
     },
     {
       "enemy_id": "report_bot",
@@ -68,6 +68,34 @@
       "exposure_per_hit": 2.0,
       "desc": "贴着你的横向位置下压，接触 +2 暴露；漏到触底再 +1 暴露。",
       "trigger": "造谣度>60 或未证实说法标签时大量出现。"
+    },
+    {
+      "enemy_id": "faction_red",
+      "name": "红派卡了人",
+      "hp": 3,
+      "speed": 95.0,
+      "damage": 1,
+      "radius": 10.0,
+      "behavior": "chase",
+      "like_value": 2,
+      "color": "#ef5350",
+      "faction": "red",
+      "desc": "卡了网络的内战派系：同派有人阵亡时，存活者会被激怒加速（可叠加）。",
+      "trigger": "仅出现在卡了网络；话题够辣（造谣度>50）或分裂阵营标签会大幅增援。"
+    },
+    {
+      "enemy_id": "faction_blue",
+      "name": "蓝派卡了人",
+      "hp": 3,
+      "speed": 95.0,
+      "damage": 1,
+      "radius": 10.0,
+      "behavior": "chase",
+      "like_value": 2,
+      "color": "#7986cb",
+      "faction": "blue",
+      "desc": "卡了网络的内战派系：同派有人阵亡时，存活者会被激怒加速（可叠加）。",
+      "trigger": "仅出现在卡了网络；分裂阵营或人身攻击标签会大幅增援。"
     }
   ]
 }

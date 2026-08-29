@@ -40,6 +40,19 @@ var finishing := false
 var smoke := false
 var smoke_time := 8.0
 
+# 战斗事件（来自草稿选项，种子调度）
+var events_queue: Array = []
+var fire_rate_mult := 1.0
+var fire_rate_timer := 0.0
+var spawn_boost := 1.0
+var like_mult := 1.0
+var like_timer := 0.0
+var enemy_speed_mult := 1.0
+var speed_timer := 0.0
+var banner_ttl := 0.0
+var lbl_event: Label
+var banner_label: Label
+
 # tuning.json 可调参数（缺省回退到括号内默认值）
 var t_move_speed := 420.0
 var t_invuln := 0.6
@@ -113,6 +126,11 @@ func _ready() -> void:
 	time_left = float(round_def.get("combat_duration", 90.0))
 	xp_need = t_xp_base
 	rng = Campaign.rng_for("combat")
+	# 事件调度：触发时刻在战斗中后段的 25%~70% 之间随机（种子可复现）
+	var ev_duration := float(round_def.get("combat_duration", 90.0))
+	for ev in Campaign.draft_events():
+		events_queue.append({ "def": ev, "at": ev_duration * rng.randf_range(0.25, 0.7) })
+	events_queue.sort_custom(func(a, b): return float(a["at"]) < float(b["at"]))
 	_build_hud()
 	_build_level_panel()
 
@@ -132,6 +150,7 @@ func _process(delta: float) -> void:
 	_update_fx(delta)
 	_check_level_up()
 	_spawn(delta)
+	_update_events(delta)
 	_update_hud()
 	if smoke and elapsed >= smoke_time:
 		print("BATTLE SMOKE: likes=%d kills=%d enemies_alive=%d exposure=%.0f level=%d" % [likes, kills, enemies.size(), exposure_gained, level])
@@ -219,7 +238,7 @@ func _auto_attack(delta: float) -> void:
 			"chain": int(eff["chain"]), "blast_r": float(eff["blast_r"]), "blast_dmg": int(eff["blast_dmg"]),
 			"hit": {}, "target": nearest,
 		})
-	attack_cd = t_base_interval * float(eff["interval_mult"])
+	attack_cd = t_base_interval * float(eff["interval_mult"]) * fire_rate_mult
 
 # --- 命中结算：直伤 → 爆点 AOE → 转发连锁 ---
 
@@ -264,9 +283,15 @@ func _damage_enemy(e: Dictionary, dmg: int) -> void:
 	e["flash"] = 0.1
 	if float(e["hp"]) <= 0.0:
 		kills += 1
-		var gain := int(ceil(float(e["def"].get("like_value", 1)) * _kill_like_mult()))
+		var gain := int(ceil(float(e["def"].get("like_value", 1)) * _kill_like_mult() * like_mult))
 		likes += gain
 		xp += gain
+		# 派系激怒：卡了网络同派阵亡 → 存活同派加速（可叠加，封顶）
+		if (e["def"] as Dictionary).has("faction"):
+			var f := str(e["def"]["faction"])
+			for o in enemies:
+				if o != e and float(o["hp"]) > 0.0 and str(o["def"].get("faction", "")) == f:
+					o["speed_mult"] = minf(1.6, float(o.get("speed_mult", 1.0)) + 0.15)
 
 func _kill_like_mult() -> float:
 	var m := 1.0
@@ -286,7 +311,7 @@ func _update_enemies(delta: float) -> void:
 		e["touch_cd"] = maxf(0.0, float(e.get("touch_cd", 0.0)) - delta)
 		e["flash"] = maxf(0.0, float(e.get("flash", 0.0)) - delta)
 		var d: Dictionary = e["def"]
-		var speed := float(d["speed"])
+		var speed := float(d["speed"]) * float(e.get("speed_mult", 1.0)) * enemy_speed_mult
 		var to_p: Vector2 = (player["pos"] as Vector2) - (e["pos"] as Vector2)
 		var dist := to_p.length()
 		match str(d.get("behavior", "chase")):
@@ -356,11 +381,14 @@ func _spawn(delta: float) -> void:
 		return
 	var base := float(config.get("spawn_interval", 2.0))
 	var duration := maxf(1.0, float(round_def.get("combat_duration", 90.0)))
-	spawn_timer = base * maxf(t_late_min, 1.0 - (elapsed / duration) * t_late_accel)
+	var interval := base * maxf(t_late_min, 1.0 - (elapsed / duration) * t_late_accel)
+	if fire_rate_timer > 0.0:
+		interval /= maxf(1.0, spawn_boost)
+	spawn_timer = interval
 	if enemies.size() < t_max_enemies:
-		_spawn_enemy()
+		_spawn_enemy(_pick_enemy_id())
 
-func _spawn_enemy() -> void:
+func _pick_enemy_id() -> String:
 	var weights: Dictionary = config["enemy_weights"]
 	var total := 0
 	for id in weights:
@@ -372,6 +400,9 @@ func _spawn_enemy() -> void:
 		if roll <= 0:
 			chosen = str(id)
 			break
+	return chosen
+
+func _spawn_enemy(chosen: String) -> void:
 	var def: Dictionary = enemy_defs.get(chosen, enemy_defs["casual_comment"])
 	var vp := get_viewport_rect().size
 	enemies.append({
@@ -425,6 +456,73 @@ func _update_bullets(delta: float) -> void:
 			continue
 		ekeep.append(b)
 	enemy_bullets = ekeep
+
+# --- 战斗事件 ---
+
+func _update_events(delta: float) -> void:
+	if fire_rate_timer > 0.0:
+		fire_rate_timer -= delta
+		if fire_rate_timer <= 0.0:
+			fire_rate_mult = 1.0
+			spawn_boost = 1.0
+	if like_timer > 0.0:
+		like_timer -= delta
+		if like_timer <= 0.0:
+			like_mult = 1.0
+	if speed_timer > 0.0:
+		speed_timer -= delta
+		if speed_timer <= 0.0:
+			enemy_speed_mult = 1.0
+	if banner_ttl > 0.0:
+		banner_ttl -= delta
+		if banner_ttl <= 0.0:
+			banner_label.visible = false
+	while not events_queue.is_empty() and elapsed >= float(events_queue[0]["at"]):
+		_trigger_event(events_queue.pop_front()["def"])
+	_update_event_hud()
+
+func _trigger_event(def: Dictionary) -> void:
+	var params: Dictionary = def.get("params", {})
+	match str(def.get("kind", "")):
+		"fire_rate_mult":
+			fire_rate_mult = float(params.get("mult", 1.0))
+			spawn_boost = float(params.get("spawn_mult", 1.0))
+			fire_rate_timer = float(params.get("duration", 10.0))
+		"spawn_wave":
+			for i in int(params.get("count", 3)):
+				if enemies.size() < t_max_enemies:
+					_spawn_enemy(str(params.get("enemy_id", "casual_comment")))
+		"like_mult":
+			like_mult = float(params.get("mult", 1.0))
+			like_timer = float(params.get("duration", 15.0))
+			if params.has("wave_enemy"):
+				for i in int(params.get("wave_count", 3)):
+					if enemies.size() < t_max_enemies:
+						_spawn_enemy(str(params["wave_enemy"]))
+		"remove_enemy":
+			var eid := str(params.get("enemy_id", ""))
+			enemies = enemies.filter(func(e): return str(e["id"]) != eid)
+		"enemy_speed_mult":
+			enemy_speed_mult = float(params.get("mult", 1.0))
+			speed_timer = float(params.get("duration", 10.0))
+	var col := Color(0.8, 0.8, 0.8)
+	if str(def.get("rarity", "")) == "rare":
+		col = Color(1.0, 0.85, 0.3)
+	elif str(def.get("rarity", "")) == "epic":
+		col = Color(0.8, 0.5, 1.0)
+	_show_banner("【%s】%s" % [str(def.get("name", "")), str(def.get("desc", ""))], col)
+
+func _show_banner(text: String, col: Color) -> void:
+	banner_label.text = text
+	banner_label.modulate = col
+	banner_label.visible = true
+	banner_ttl = 3.5
+
+func _update_event_hud() -> void:
+	for ev in events_queue:
+		lbl_event.text = "事件预告：%s（%.0f 秒后）" % [str(ev["def"]["name"]), maxf(0.0, float(ev["at"]) - elapsed)]
+		return
+	lbl_event.text = "事件预告：无"
 
 func _update_fx(delta: float) -> void:
 	for b in bursts:
@@ -527,8 +625,10 @@ func _build_hud() -> void:
 	lbl_likes = Label.new()
 	lbl_exposure = Label.new()
 	lbl_strategies = Label.new()
-	for l in [lbl_time, lbl_hp, lbl_level, lbl_likes, lbl_exposure, lbl_strategies]:
+	lbl_event = Label.new()
+	for l in [lbl_time, lbl_hp, lbl_level, lbl_likes, lbl_exposure, lbl_strategies, lbl_event]:
 		v.add_child(l)
+	lbl_event.modulate = Color(1.0, 0.9, 0.5)
 	var preview_names: Array = []
 	for e in config.get("preview_enemies", []):
 		preview_names.append(str(e["name"]))
@@ -542,6 +642,20 @@ func _build_hud() -> void:
 	v.add_child(hint)
 
 func _build_level_panel() -> void:
+	var banner_layer := CanvasLayer.new()
+	banner_layer.layer = 5
+	add_child(banner_layer)
+	banner_label = Label.new()
+	banner_label.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	banner_label.offset_top = 150.0
+	banner_label.offset_left = 20.0
+	banner_label.offset_right = -20.0
+	banner_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	banner_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	banner_label.add_theme_font_size_override("font_size", 20)
+	banner_label.visible = false
+	banner_layer.add_child(banner_label)
+
 	level_layer = CanvasLayer.new()
 	level_layer.layer = 10
 	level_layer.visible = false

@@ -5,11 +5,11 @@
       "round_index": 1,
       "chapter_index": 1,
       "chapter": "第1章 起号",
-      "target_id": "FACTION_A",
       "title": "第1期：账号定位",
       "combat_duration": 90.0,
       "budget_base": 8.0,
-      "briefing": "账号刚起步，第一期视频决定你的初始受众。目标群体：软脑网络——二次元核心玩家聚集地，粉丝热衷找漏洞，查证与逻辑质疑密度极高。",
+      "target_pool": ["FACTION_A"],
+      "briefing": "账号刚起步，第一期视频决定你的初始受众。查看下方受众的舒适区与雷区，再决定表达策略。",
       "sensitive_points": [
         "准确度低于40会招来大量查证党",
         "造谣度过高会刷出举报机"
@@ -20,11 +20,11 @@
       "round_index": 2,
       "chapter_index": 1,
       "chapter": "第1章 起号",
-      "target_id": "FACTION_A",
       "title": "第2期：第一波热度",
       "combat_duration": 100.0,
       "budget_base": 12.0,
-      "briefing": "第一期的数据回来了，粉丝开始记住你的风格。注意：本轮结束后将进行第一次永久成长。",
+      "target_pool": ["FACTION_A", "FACTION_B"],
+      "briefing": "热度初显，平台可能把你的视频推给完全不同的群体。本轮受众从候选池中随机决定——先看清简报里的舒适区，再决定表达策略。本轮结束后将进行第一次永久成长。",
       "sensitive_points": [
         "专业度低于35会刷出成群杠精",
         "上价值超过70会引来小作文墙"
@@ -35,11 +35,11 @@
       "round_index": 3,
       "chapter_index": 2,
       "chapter": "第2章 定向",
-      "target_id": "FACTION_A",
       "title": "第3期：风格定型",
       "combat_duration": 110.0,
       "budget_base": 16.0,
-      "briefing": "软脑网络的粉丝量明显上涨，他们对自洽性的要求也更高了。这是MVP验证的最后一轮，结束后将判定结局。",
+      "target_pool": ["FACTION_A", "FACTION_B", "FACTION_C"],
+      "briefing": "本期受众完全随机：三种群体三种雷区，同一套打法不再通吃。谨慎选择表达——稀有选项可能在战斗中引发意想不到的事件。结束后将判定结局。",
       "sensitive_points": [
         "多项负面参数叠加时，评论区会非常危险",
         "前期积累的暴露风险会持续带来举报机"
