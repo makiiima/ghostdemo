@@ -1,7 +1,7 @@
 extends Node
 ## 数据目录服务：加载 JSON、索引、校验。不负责存档。
 
-const TABLES := ["rounds", "cards", "targets", "compiler_rules", "enemies", "upgrades", "meta_skills", "settlement_rules", "endings"]
+const TABLES := ["rounds", "cards", "targets", "compiler_rules", "enemies", "upgrades", "meta_skills", "settlement_rules", "endings", "tuning"]
 const PARAM_KEYS := ["accuracy", "professionalism", "rumor", "value"]
 
 var data: Dictionary = {}
@@ -72,6 +72,8 @@ func validate() -> Array:
 		expected_index += 1
 		if not target_ids.has(str(r.get("target_id", ""))):
 			errors.append("%s: 目标群体引用缺失 %s" % [rid, str(r.get("target_id", ""))])
+		if int(r.get("chapter_index", 0)) < 1:
+			errors.append("%s: chapter_index 必须 ≥ 1" % rid)
 		if float(r.get("combat_duration", 0)) <= 0:
 			errors.append("%s: combat_duration 必须为正" % rid)
 
@@ -105,8 +107,25 @@ func validate() -> Array:
 		var cid := str(c.get("card_id", ""))
 		if not ["target", "story", "mechanic"].has(str(c.get("card_type", ""))):
 			errors.append("%s: 未知 card_type %s" % [cid, str(c.get("card_type", ""))])
-		if str(c.get("card_type", "")) == "target" and not target_ids.has(str(c.get("target_id", ""))):
-			errors.append("%s: target_id 引用缺失" % cid)
+		if int(c.get("weight", 0)) < 1:
+			errors.append("%s: weight 必须 ≥ 1" % cid)
+		if int(c.get("cooldown_runs", 0)) < 1:
+			errors.append("%s: cooldown_runs 必须 ≥ 1" % cid)
+		var cmin := int(c.get("chapter_min", 1))
+		var cmax := int(c.get("chapter_max", 99))
+		if cmin < 1 or cmax < cmin:
+			errors.append("%s: 章节区间非法 [%d, %d]" % [cid, cmin, cmax])
+		for tid in c.get("target_ids", []):
+			if not target_ids.has(str(tid)):
+				errors.append("%s: target_ids 引用缺失 %s" % [cid, str(tid)])
+		for rt in c.get("required_tags", []):
+			if not tags.has(str(rt)):
+				errors.append("%s: required_tags 未知标签 %s" % [cid, str(rt)])
+		for bt in c.get("blocked_tags", []):
+			if not tags.has(str(bt)):
+				errors.append("%s: blocked_tags 未知标签 %s" % [cid, str(bt)])
+		if str(c.get("card_type", "")) == "target" and (c.get("target_ids", []) as Array).is_empty():
+			errors.append("%s: 目标卡必须配置 target_ids" % cid)
 		var opts: Array = c.get("options", [])
 		if opts.size() < 2:
 			errors.append("%s: 选项不足 2 个" % cid)
@@ -153,6 +172,30 @@ func validate() -> Array:
 			has_always = true
 	if not has_always:
 		errors.append("endings 缺少 always 兜底结局")
+
+	var tuning: Dictionary = data["tuning"]["tuning"]
+	var required_tuning := {
+		"player": ["base_hp", "move_speed", "invuln_time", "pickup_radius"],
+		"attack": ["base_damage", "base_interval", "bullet_speed", "attack_range"],
+		"spawn": ["late_acceleration", "late_min_factor", "max_enemies"],
+		"compiler": ["reward_rumor_div", "reward_accuracy_div", "budget_rumor_div", "budget_exposure_div", "risk_tag_bonus", "risk_levels"],
+		"settlement": ["credibility_div", "controversy_div", "failed_fame_factor", "failed_exposure"],
+		"leveling": ["xp_base", "xp_growth"],
+		"battle_misc": ["report_escape_exposure"],
+	}
+	for section in required_tuning:
+		if not tuning.has(section):
+			errors.append("tuning 缺少分组 %s" % str(section))
+			continue
+		for key in required_tuning[section]:
+			if not tuning[section].has(key):
+				errors.append("tuning.%s 缺少 %s" % [str(section), str(key)])
+			elif str(key) == "risk_levels":
+				var rl: Array = tuning[section][key]
+				if rl.size() != 3 or float(rl[0]) >= float(rl[1]) or float(rl[1]) >= float(rl[2]):
+					errors.append("tuning.compiler.risk_levels 必须为严格递增的 3 个阈值")
+			elif float(tuning[section][key]) <= 0.0:
+				errors.append("tuning.%s.%s 必须为正" % [str(section), str(key)])
 
 	return errors
 

@@ -5,11 +5,11 @@ extends Control
 ##   Tab3 数据校验：随时运行 validate，查看各表行数
 ## 打开方式：主菜单 → 调试工具，或 GameFlow.goto("lab")
 
-const TABLE_FILES := ["rounds", "cards", "targets", "compiler_rules", "enemies", "upgrades", "meta_skills", "settlement_rules", "endings"]
+const TABLE_FILES := ["rounds", "cards", "targets", "compiler_rules", "enemies", "upgrades", "meta_skills", "settlement_rules", "endings", "tuning"]
 const TABLE_NAMES := {
 	"rounds": "轮次", "cards": "视频卡", "targets": "目标群体", "compiler_rules": "编译规则",
 	"enemies": "敌人", "upgrades": "局内升级", "meta_skills": "永久技能",
-	"settlement_rules": "结算规则", "endings": "结局",
+	"settlement_rules": "结算规则", "endings": "结局", "tuning": "全局调参",
 }
 
 var tabs: TabContainer
@@ -231,7 +231,7 @@ func _compile_for(round_idx: int, params: Dictionary, tags: Array) -> Dictionary
 	}
 	return BattleCompiler.compile(
 		round_def, target, { "params": params, "tags": tags, "choices": [] },
-		snapshot, DataCatalog.get_dict("compiler_rules"), _enemy_defs()
+		snapshot, DataCatalog.get_dict("compiler_rules"), _enemy_defs(), Campaign.tuning()
 	)
 
 func _recompile() -> void:

@@ -4,7 +4,8 @@ extends RefCounted
 ## 固定顺序：目标基础 → 四参数 → 标签 → 清理 → 预览 → 轨迹。
 
 static func compile(round_def: Dictionary, target_def: Dictionary, draft: Dictionary,
-		snapshot: Dictionary, rules: Dictionary, enemy_defs: Dictionary) -> Dictionary:
+		snapshot: Dictionary, rules: Dictionary, enemy_defs: Dictionary, tuning: Dictionary = {}) -> Dictionary:
+	var comp: Dictionary = tuning.get("compiler", {})
 	var weights := {}
 	var base: Dictionary = target_def.get("base_weights", {})
 	for id in base:
@@ -47,18 +48,19 @@ static func compile(round_def: Dictionary, target_def: Dictionary, draft: Dictio
 	var accuracy := int(params.get("accuracy", 0))
 	var exposure := int(snapshot.get("exposure", 0))
 
-	var budget := float(round_def.get("budget_base", 10.0)) + rumor / 10.0 + exposure / 5.0
-	var reward := 1.0 + rumor / 120.0 + maxf(0.0, float(accuracy - 50)) / 200.0
+	var budget := float(round_def.get("budget_base", 10.0)) + rumor / float(comp.get("budget_rumor_div", 10.0)) + exposure / float(comp.get("budget_exposure_div", 5.0))
+	var reward := 1.0 + rumor / float(comp.get("reward_rumor_div", 120.0)) + maxf(0.0, float(accuracy - 50)) / float(comp.get("reward_accuracy_div", 200.0))
 
 	var risk := rumor * 0.5 + exposure * 2.0
 	if tags.has("unverified_claim"):
-		risk += 8.0
+		risk += float(comp.get("risk_tag_bonus", 8.0))
+	var risk_levels: Array = comp.get("risk_levels", [15.0, 30.0, 45.0])
 	var risk_level := "低"
-	if risk >= 45.0:
+	if risk >= float(risk_levels[2]):
 		risk_level = "极高"
-	elif risk >= 30.0:
+	elif risk >= float(risk_levels[1]):
 		risk_level = "高"
-	elif risk >= 15.0:
+	elif risk >= float(risk_levels[0]):
 		risk_level = "中"
 
 	var preview_list := []

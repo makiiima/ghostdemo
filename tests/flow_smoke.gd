@@ -9,11 +9,15 @@ func _ready() -> void:
 
 	while not Campaign.is_final_round_done():
 		var r := int(Campaign.state["round_index"])
-		var drawn := Campaign.draw_choices()
-		failures += _check(drawn["picks"].size() == 6, "第%d轮抽出6张" % r)
-		var picks: Array = Campaign.current_draft()["picks"]
-		for i in picks.size():
-			var opt: Dictionary = picks[i]["card"]["options"][0]
+		Campaign.draw_choices()
+		var slot_types: Array = Campaign.current_draft()["slot_types"]
+		failures += _check(slot_types.size() == 6, "第%d轮共6个槽位" % r)
+		for i in Campaign.DRAFT_SLOTS:
+			var card := Campaign.current_card(i)
+			failures += _check(not card.is_empty(), "第%d轮槽位%d有卡" % [r, i])
+			if card.is_empty():
+				continue
+			var opt: Dictionary = card["options"][0]
 			Campaign.apply_option(i, str(opt["option_id"]))
 		failures += _check(Campaign.all_chosen(), "第%d轮草稿完成" % r)
 

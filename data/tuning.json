@@ -1,0 +1,42 @@
+{
+  "tuning": {
+    "player": {
+      "base_hp": 10.0,
+      "move_speed": 420.0,
+      "invuln_time": 0.6,
+      "pickup_radius": 70.0
+    },
+    "attack": {
+      "base_damage": 1,
+      "base_interval": 0.5,
+      "bullet_speed": 540.0,
+      "attack_range": 560.0
+    },
+    "spawn": {
+      "late_acceleration": 0.55,
+      "late_min_factor": 0.5,
+      "max_enemies": 100
+    },
+    "compiler": {
+      "reward_rumor_div": 120.0,
+      "reward_accuracy_div": 200.0,
+      "budget_rumor_div": 10.0,
+      "budget_exposure_div": 5.0,
+      "risk_tag_bonus": 8.0,
+      "risk_levels": [15.0, 30.0, 45.0]
+    },
+    "settlement": {
+      "credibility_div": 8.0,
+      "controversy_div": 8.0,
+      "failed_fame_factor": 0.5,
+      "failed_exposure": 3
+    },
+    "leveling": {
+      "xp_base": 5,
+      "xp_growth": 1.5
+    },
+    "battle_misc": {
+      "report_escape_exposure": 1.0
+    }
+  }
+}

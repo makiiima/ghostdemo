@@ -44,42 +44,96 @@ func rng_for(stream: String) -> RandomNumberGenerator:
 	rng.seed = hash("%d:%d:%s" % [int(state["campaign_seed"]), int(state["round_index"]), stream])
 	return rng
 
-# --- 抽卡与草稿 ---
+# --- 抽卡与草稿（按槽位惰性抽卡：前面卡写入的标签会影响后面卡的候选） ---
 
 func draw_choices() -> Dictionary:
-	var rng := rng_for("card")
-	var history: Array = []
-	var r := int(state["round_index"])
-	for i in range(maxi(1, r - 2), r):
-		history.append(state["card_history"].get(str(i), []))
-	var result := CardDraw.draw_choices(DataCatalog.get_table("cards"), int(rng.seed), history)
 	# 新草稿开始：清除上一轮残留，保证重玩同轮可重新战斗与结算
 	state["last_settlement"] = null
 	state["last_battle_result"] = null
+	var slot_types: Array = CardDraw.SLOT_ORDER.duplicate()
+	var rng := rng_for("card")
+	for i in range(slot_types.size() - 1, 0, -1):
+		var j := rng.randi_range(0, i)
+		var tmp = slot_types[i]
+		slot_types[i] = slot_types[j]
+		slot_types[j] = tmp
 	state["current_draft"] = {
 		"params": { "accuracy": START_PARAM, "professionalism": START_PARAM, "rumor": START_PARAM, "value": START_PARAM },
 		"tags": [],
 		"choices": [],
-		"picks": result["picks"],
-		"warnings": result["warnings"],
+		"slot_types": slot_types,
+		"drawn": {},
+		"draw_count": 0,
 		"reroll_used": false,
 	}
-	return result
+	return {}
 
 func current_draft() -> Dictionary:
 	return state.get("current_draft", {})
+
+## 取指定槽位的卡；首次访问时按当前状态惰性抽取并缓存。
+func current_card(slot_index: int) -> Dictionary:
+	var d := current_draft()
+	if d.is_empty() or slot_index < 0 or slot_index >= d["slot_types"].size():
+		return {}
+	if d["drawn"].has(slot_index):
+		return d["drawn"][slot_index]
+	var card := _draw_card_for(str(d["slot_types"][slot_index]))
+	if card.is_empty():
+		card = _draw_card_for("any")
+	if card.is_empty():
+		push_warning("Campaign: 槽位 %d 无可用卡（数据池不足，属数据错误）" % slot_index)
+	d["drawn"][slot_index] = card
+	d["draw_count"] = int(d["draw_count"]) + 1
+	return card
+
+func _draw_card_for(slot_type: String) -> Dictionary:
+	var d := current_draft()
+	var used := {}
+	for k in d["drawn"]:
+		var c: Dictionary = d["drawn"][k]
+		if not c.is_empty():
+			used[str(c["card_id"])] = true
+	var ctx := {
+		"chapter_index": int(current_round().get("chapter_index", 1)),
+		"target_id": str(current_round().get("target_id", "")),
+		"tags": d.get("tags", []),
+	}
+	var seed := int(rng_for("card").seed) + int(d["draw_count"]) * 7919
+	return CardDraw.draw_one(DataCatalog.get_table("cards"), ctx, used, _cooldown_banned(), slot_type, seed)
+
+## 跨轮冷却：cooldown_runs=3 表示用过的卡在接下来 2 轮内不可再出现。
+func _cooldown_banned() -> Dictionary:
+	var banned := {}
+	var r := int(state["round_index"])
+	for round_key in state["card_history"]:
+		var age := r - int(round_key)
+		if age < 1:
+			continue
+		for cid in state["card_history"][round_key]:
+			if age < _card_cooldown(str(cid)):
+				banned[str(cid)] = true
+	return banned
+
+func _card_cooldown(card_id: String) -> int:
+	for c in DataCatalog.get_table("cards"):
+		if str(c["card_id"]) == card_id:
+			return int(c.get("cooldown_runs", 3))
+	return 3
 
 func apply_option(slot_index: int, option_id: String) -> void:
 	var d := current_draft()
 	if d.is_empty():
 		return
-	var pick: Dictionary = d["picks"][slot_index]
-	for opt in pick["card"]["options"]:
+	var card: Dictionary = d["drawn"].get(slot_index, {})
+	if card.is_empty():
+		return
+	for opt in card["options"]:
 		if str(opt["option_id"]) == option_id:
 			for k in opt["deltas"]:
 				d["params"][k] = clampi(int(d["params"][k]) + int(opt["deltas"][k]), 0, 100)
 			d["tags"].append(str(opt["tag"]))
-			d["choices"].append({ "slot_index": slot_index, "card_id": str(pick["card"]["card_id"]), "option_id": option_id })
+			d["choices"].append({ "slot_index": slot_index, "card_id": str(card["card_id"]), "option_id": option_id })
 			return
 
 func all_chosen() -> bool:
@@ -92,25 +146,9 @@ func reroll_slot(slot_index: int) -> bool:
 	if not has_reroll():
 		return false
 	var d := current_draft()
-	var slot_type := str(d["picks"][slot_index]["slot_type"])
-	var used := {}
-	for p in d["picks"]:
-		used[str(p["card"]["card_id"])] = true
-	for c in d["choices"]:
-		used[str(c["card_id"])] = true
-	var cands: Array = []
-	for c in DataCatalog.get_table("cards"):
-		if used.has(str(c["card_id"])):
-			continue
-		if slot_type == "free" or str(c.get("card_type", "free")) == slot_type:
-			cands.append(c)
-	if cands.is_empty():
-		return false
-	var rng := rng_for("card_reroll")
-	var card: Dictionary = cands[rng.randi_range(0, cands.size() - 1)]
-	d["picks"][slot_index] = { "card": card, "slot_type": slot_type }
+	d["drawn"].erase(slot_index)
 	d["reroll_used"] = true
-	return true
+	return not current_card(slot_index).is_empty()
 
 func draft_core() -> Dictionary:
 	var d := current_draft()
@@ -127,8 +165,11 @@ func snapshot() -> Dictionary:
 func compile_preview() -> Dictionary:
 	return BattleCompiler.compile(
 		current_round(), target_def(), draft_core(), snapshot(),
-		DataCatalog.get_dict("compiler_rules"), _enemy_defs()
+		DataCatalog.get_dict("compiler_rules"), _enemy_defs(), tuning()
 	)
+
+func tuning() -> Dictionary:
+	return DataCatalog.get_dict("tuning").get("tuning", {})
 
 func _enemy_defs() -> Dictionary:
 	var defs := {}
@@ -144,7 +185,7 @@ func record_battle_result(result: Dictionary) -> void:
 func settle_round() -> Dictionary:
 	if state.get("last_settlement") != null:
 		return state["last_settlement"]
-	var result := Settlement.settle(state["last_battle_result"], draft_core(), skill_defs())
+	var result := Settlement.settle(state["last_battle_result"], draft_core(), skill_defs(), tuning())
 	var battle: Dictionary = state["last_battle_result"]
 	result["battle"] = {
 		"likes": int(battle.get("likes", 0)),
@@ -158,8 +199,10 @@ func settle_round() -> Dictionary:
 	s["exposure"] = maxi(0, int(s.get("exposure", 0)) + int(result["deltas"]["exposure"]))
 	s["likes_total"] = int(s.get("likes_total", 0)) + int(battle.get("likes", 0))
 	var ids: Array = []
-	for p in current_draft().get("picks", []):
-		ids.append(str(p["card"]["card_id"]))
+	for k in current_draft().get("drawn", {}):
+		var c: Dictionary = current_draft()["drawn"][k]
+		if not c.is_empty():
+			ids.append(str(c["card_id"]))
 	state["card_history"][str(state["round_index"])] = ids
 	state["last_settlement"] = result
 	state["current_draft"] = null

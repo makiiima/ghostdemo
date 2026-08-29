@@ -53,8 +53,6 @@ func _build_static() -> void:
 		bars[k] = { "label": lbl, "bar": bar }
 
 	var warning := Label.new()
-	for w in Campaign.current_draft().get("warnings", []):
-		warning.text += str(w) + "\n"
 	warning.modulate = Color(1, 0.6, 0.4)
 	v.add_child(warning)
 
@@ -81,13 +79,17 @@ func _render_slot() -> void:
 		c.queue_free()
 
 	var d := Campaign.current_draft()
-	if slot_index >= d["picks"].size():
+	var card := Campaign.current_card(slot_index)
+	if card.is_empty():
+		var err := Label.new()
+		err.text = "数据错误：该槽位无可用卡牌（候选池不足），请检查 cards.json"
+		err.modulate = Color(1, 0.4, 0.4)
+		content.add_child(err)
 		return
-	var pick: Dictionary = d["picks"][slot_index]
-	var card: Dictionary = pick["card"]
 
 	var type_lbl := Label.new()
-	type_lbl.text = "[%s]" % SLOT_TYPE_NAMES.get(str(pick["slot_type"]), "自由卡")
+	var slot_type := str(d["slot_types"][slot_index]) if slot_index < d["slot_types"].size() else "free"
+	type_lbl.text = "[%s]" % SLOT_TYPE_NAMES.get(slot_type, "自由卡")
 	type_lbl.modulate = Color(0.7, 0.9, 1.0)
 	content.add_child(type_lbl)
 

@@ -3,7 +3,13 @@
     {
       "card_id": "card_t01",
       "card_type": "target",
-      "target_id": "FACTION_A",
+      "target_ids": ["FACTION_A"],
+      "chapter_min": 1,
+      "chapter_max": 9,
+      "weight": 100,
+      "cooldown_runs": 3,
+      "required_tags": [],
+      "blocked_tags": [],
       "title": "周年PV逐帧考据",
       "options": [
         {
@@ -25,7 +31,13 @@
     {
       "card_id": "card_t02",
       "card_type": "target",
-      "target_id": "FACTION_A",
+      "target_ids": ["FACTION_A"],
+      "chapter_min": 1,
+      "chapter_max": 9,
+      "weight": 100,
+      "cooldown_runs": 3,
+      "required_tags": [],
+      "blocked_tags": [],
       "title": "抽卡概率实测",
       "options": [
         {
@@ -47,7 +59,13 @@
     {
       "card_id": "card_t03",
       "card_type": "target",
-      "target_id": "FACTION_A",
+      "target_ids": ["FACTION_A"],
+      "chapter_min": 1,
+      "chapter_max": 9,
+      "weight": 100,
+      "cooldown_runs": 3,
+      "required_tags": [],
+      "blocked_tags": [],
       "title": "剧情自洽性分析",
       "options": [
         {
@@ -69,7 +87,13 @@
     {
       "card_id": "card_t04",
       "card_type": "target",
-      "target_id": "FACTION_A",
+      "target_ids": ["FACTION_A"],
+      "chapter_min": 1,
+      "chapter_max": 9,
+      "weight": 90,
+      "cooldown_runs": 3,
+      "required_tags": [],
+      "blocked_tags": [],
       "title": "新角色强度测评",
       "options": [
         {
@@ -91,7 +115,13 @@
     {
       "card_id": "card_t05",
       "card_type": "target",
-      "target_id": "FACTION_A",
+      "target_ids": ["FACTION_A"],
+      "chapter_min": 1,
+      "chapter_max": 9,
+      "weight": 80,
+      "cooldown_runs": 3,
+      "required_tags": [],
+      "blocked_tags": [],
       "title": "制作组动向追踪",
       "options": [
         {
@@ -113,7 +143,13 @@
     {
       "card_id": "card_t06",
       "card_type": "target",
-      "target_id": "FACTION_A",
+      "target_ids": ["FACTION_A"],
+      "chapter_min": 1,
+      "chapter_max": 9,
+      "weight": 90,
+      "cooldown_runs": 3,
+      "required_tags": [],
+      "blocked_tags": [],
       "title": "厂商运营横向对比",
       "options": [
         {
@@ -135,7 +171,13 @@
     {
       "card_id": "card_t07",
       "card_type": "target",
-      "target_id": "FACTION_A",
+      "target_ids": ["FACTION_A"],
+      "chapter_min": 1,
+      "chapter_max": 9,
+      "weight": 100,
+      "cooldown_runs": 3,
+      "required_tags": [],
+      "blocked_tags": [],
       "title": "二创内容方向",
       "options": [
         {
@@ -157,7 +199,13 @@
     {
       "card_id": "card_t08",
       "card_type": "target",
-      "target_id": "FACTION_A",
+      "target_ids": ["FACTION_A"],
+      "chapter_min": 1,
+      "chapter_max": 9,
+      "weight": 90,
+      "cooldown_runs": 3,
+      "required_tags": [],
+      "blocked_tags": [],
       "title": "内容形式实验",
       "options": [
         {
@@ -179,6 +227,13 @@
     {
       "card_id": "card_s01",
       "card_type": "story",
+      "target_ids": [],
+      "chapter_min": 1,
+      "chapter_max": 9,
+      "weight": 100,
+      "cooldown_runs": 3,
+      "required_tags": [],
+      "blocked_tags": [],
       "title": "官号点赞了你的视频",
       "options": [
         {
@@ -200,6 +255,13 @@
     {
       "card_id": "card_s02",
       "card_type": "story",
+      "target_ids": [],
+      "chapter_min": 1,
+      "chapter_max": 9,
+      "weight": 90,
+      "cooldown_runs": 3,
+      "required_tags": [],
+      "blocked_tags": [],
       "title": "老粉丝的私信",
       "options": [
         {
@@ -221,6 +283,13 @@
     {
       "card_id": "card_s03",
       "card_type": "story",
+      "target_ids": [],
+      "chapter_min": 1,
+      "chapter_max": 9,
+      "weight": 80,
+      "cooldown_runs": 3,
+      "required_tags": [],
+      "blocked_tags": ["cited_source"],
       "title": "平台热点：二游抄袭风波",
       "options": [
         {
@@ -242,6 +311,13 @@
     {
       "card_id": "card_m01",
       "card_type": "mechanic",
+      "target_ids": [],
+      "chapter_min": 1,
+      "chapter_max": 9,
+      "weight": 100,
+      "cooldown_runs": 4,
+      "required_tags": ["hot_topic"],
+      "blocked_tags": [],
       "title": "创作者激励计划",
       "options": [
         {
@@ -263,6 +339,13 @@
     {
       "card_id": "card_m02",
       "card_type": "mechanic",
+      "target_ids": [],
+      "chapter_min": 1,
+      "chapter_max": 9,
+      "weight": 100,
+      "cooldown_runs": 3,
+      "required_tags": [],
+      "blocked_tags": [],
       "title": "评论区管理策略",
       "options": [
         {
@@ -284,6 +367,13 @@
     {
       "card_id": "card_m03",
       "card_type": "mechanic",
+      "target_ids": [],
+      "chapter_min": 1,
+      "chapter_max": 9,
+      "weight": 90,
+      "cooldown_runs": 3,
+      "required_tags": [],
+      "blocked_tags": [],
       "title": "更新节奏规划",
       "options": [
         {

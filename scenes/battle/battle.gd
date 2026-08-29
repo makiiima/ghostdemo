@@ -5,13 +5,9 @@ extends Node2D
 ## 手动移动 + 距离判定，不使用物理引擎；上限 100 个活动敌人。
 
 const PLAYER_RADIUS := 12.0
-const PLAYER_SPEED_X := 420.0
 const PLAYER_Y_FROM_BOTTOM := 90.0
 const ORBIT_RADIUS := 70.0
 const ORB_RADIUS := 9.0
-const MAX_ENEMIES := 100
-const BULLET_SPEED := 540.0
-const ATTACK_RANGE := 560.0
 
 var config: Dictionary = {}
 var round_def: Dictionary = {}
@@ -42,6 +38,21 @@ var running := true
 var finishing := false
 var smoke := false
 
+# tuning.json 可调参数（缺省回退到括号内默认值）
+var t_move_speed := 420.0
+var t_invuln := 0.6
+var t_pickup_radius := 70.0
+var t_base_damage := 1
+var t_base_interval := 0.5
+var t_bullet_speed := 540.0
+var t_attack_range := 560.0
+var t_max_enemies := 100
+var t_late_accel := 0.55
+var t_late_min := 0.5
+var t_xp_base := 5
+var t_xp_growth := 1.5
+var t_report_escape_exposure := 1.0
+
 var lbl_time: Label
 var lbl_hp: Label
 var lbl_level: Label
@@ -57,9 +68,11 @@ func _ready() -> void:
 		# 无头冒烟：自动开新局并选完 6 张卡，使战斗可独立运行
 		Campaign.new_game(42)
 		Campaign.draw_choices()
-		var picks: Array = Campaign.current_draft()["picks"]
-		for i in picks.size():
-			Campaign.apply_option(i, str(picks[i]["card"]["options"][0]["option_id"]))
+		for i in Campaign.DRAFT_SLOTS:
+			var card := Campaign.current_card(i)
+			if card.is_empty():
+				continue
+			Campaign.apply_option(i, str(card["options"][0]["option_id"]))
 	round_def = Campaign.current_round()
 	config = Campaign.compile_preview()
 	for e in DataCatalog.get_table("enemies"):
@@ -67,7 +80,27 @@ func _ready() -> void:
 	for u in DataCatalog.get_table("upgrades"):
 		upgrade_defs[str(u["upgrade_id"])] = u
 
-	var max_hp := 10.0
+	var tuning: Dictionary = Campaign.tuning()
+	var tp: Dictionary = tuning.get("player", {})
+	var ta: Dictionary = tuning.get("attack", {})
+	var tsp: Dictionary = tuning.get("spawn", {})
+	var tl: Dictionary = tuning.get("leveling", {})
+	var tm: Dictionary = tuning.get("battle_misc", {})
+	t_move_speed = float(tp.get("move_speed", 420.0))
+	t_invuln = float(tp.get("invuln_time", 0.6))
+	t_pickup_radius = float(tp.get("pickup_radius", 70.0))
+	t_base_damage = int(ta.get("base_damage", 1))
+	t_base_interval = float(ta.get("base_interval", 0.5))
+	t_bullet_speed = float(ta.get("bullet_speed", 540.0))
+	t_attack_range = float(ta.get("attack_range", 560.0))
+	t_max_enemies = int(tsp.get("max_enemies", 100))
+	t_late_accel = float(tsp.get("late_acceleration", 0.55))
+	t_late_min = float(tsp.get("late_min_factor", 0.5))
+	t_xp_base = int(tl.get("xp_base", 5))
+	t_xp_growth = float(tl.get("xp_growth", 1.5))
+	t_report_escape_exposure = float(tm.get("report_escape_exposure", 1.0))
+
+	var max_hp := float(tp.get("base_hp", 10.0))
 	for s in Campaign.skill_defs():
 		var eff = s.get("effect", {})
 		if eff is Dictionary and eff.has("max_hp_mult"):
@@ -76,6 +109,7 @@ func _ready() -> void:
 	player = { "pos": Vector2(vp.x / 2.0, vp.y - PLAYER_Y_FROM_BOTTOM), "hp": max_hp, "max_hp": max_hp }
 	time_left = float(round_def.get("combat_duration", 90.0))
 	rng = Campaign.rng_for("combat")
+	xp_need = t_xp_base
 	_build_hud()
 	_build_level_panel()
 
@@ -120,7 +154,7 @@ func _move_player(delta: float) -> void:
 	var vp := get_viewport_rect().size
 	var pos: Vector2 = player["pos"]
 	pos.y = vp.y - PLAYER_Y_FROM_BOTTOM
-	pos.x = clampf(pos.x + dir * PLAYER_SPEED_X * delta, 30.0, vp.x - 30.0)
+	pos.x = clampf(pos.x + dir * t_move_speed * delta, 30.0, vp.x - 30.0)
 	player["pos"] = pos
 
 # --- 攻击：回复弹自动向上 ---
@@ -170,12 +204,12 @@ func _auto_attack(delta: float) -> void:
 	var origin: Vector2 = (player["pos"] as Vector2) + Vector2(0, -PLAYER_RADIUS - 2)
 	# 自动瞄准：优先朝最近的敌人；无目标时回退直上
 	var dir := Vector2(0, -1)
-	var nearest = _nearest_enemy(ATTACK_RANGE)
+	var nearest = _nearest_enemy(t_attack_range)
 	if nearest != null:
 		dir = ((nearest["pos"] as Vector2) - origin).normalized()
-	var dmg := int(ceil((1 + int(eff["damage_add"])) * float(eff["damage_mult"])))
-	bullets.append({ "pos": origin, "vel": dir * BULLET_SPEED, "dmg": dmg, "pierce": int(eff["pierce"]), "hit": {} })
-	attack_cd = 0.5 * float(eff["interval_mult"])
+	var dmg := int(ceil((t_base_damage + int(eff["damage_add"])) * float(eff["damage_mult"])))
+	bullets.append({ "pos": origin, "vel": dir * t_bullet_speed, "dmg": dmg, "pierce": int(eff["pierce"]), "hit": {} })
+	attack_cd = t_base_interval * float(eff["interval_mult"])
 
 func _update_burst(delta: float) -> void:
 	var eff := _upgrade_effects()
@@ -250,7 +284,7 @@ func _update_enemies(delta: float) -> void:
 				e["pos"] = (e["pos"] as Vector2) + to_p.normalized() * speed * delta
 				if dist < PLAYER_RADIUS + float(d["radius"]) and invuln <= 0.0:
 					player["hp"] = float(player["hp"]) - float(d.get("damage", 1))
-					invuln = 0.6
+					invuln = t_invuln
 					e["pos"] = (e["pos"] as Vector2) - to_p.normalized() * 40.0
 			"reporter":
 				# 贴着玩家的横向位置下压，接触加暴露
@@ -267,13 +301,13 @@ func _update_enemies(delta: float) -> void:
 				e["pos"].x += sin(elapsed * 1.7 + float(e.get("phase", 0.0))) * speed * 0.35 * delta
 				if dist < PLAYER_RADIUS + float(d["radius"]) and invuln <= 0.0:
 					player["hp"] = float(player["hp"]) - float(d.get("damage", 1))
-					invuln = 0.6
+					invuln = t_invuln
 					e["pos"] = (e["pos"] as Vector2) - to_p.normalized() * 40.0
 
 		# 触底回卷：评论区滚不到头；举报机触底 = 举报成功，+1 暴露
 		if (e["pos"] as Vector2).y > vp.y + 40.0:
 			if str(d.get("behavior", "")) == "reporter":
-				exposure_gained += 1.0
+				exposure_gained += t_report_escape_exposure
 			e["pos"] = Vector2(rng.randf_range(30.0, vp.x - 30.0), -40.0)
 
 	# 空间分离：软性推开重叠敌人
@@ -301,8 +335,8 @@ func _spawn(delta: float) -> void:
 		return
 	var base := float(config.get("spawn_interval", 2.0))
 	var duration := maxf(1.0, float(round_def.get("combat_duration", 90.0)))
-	spawn_timer = base * maxf(0.5, 1.0 - (elapsed / duration) * 0.55)
-	if enemies.size() < MAX_ENEMIES:
+	spawn_timer = base * maxf(t_late_min, 1.0 - (elapsed / duration) * t_late_accel)
+	if enemies.size() < t_max_enemies:
 		_spawn_enemy()
 
 func _spawn_enemy() -> void:
@@ -358,7 +392,7 @@ func _update_bullets(delta: float) -> void:
 			continue
 		if invuln <= 0.0 and (b["pos"] as Vector2).distance_to(player["pos"]) < PLAYER_RADIUS + 5.0:
 			player["hp"] = float(player["hp"]) - float(b["dmg"])
-			invuln = 0.6
+			invuln = t_invuln
 			continue
 		ekeep.append(b)
 	enemy_bullets = ekeep
@@ -372,7 +406,7 @@ func _pickup_radius_mult() -> float:
 	return m
 
 func _update_pickups(delta: float) -> void:
-	var magnet := 70.0 * _pickup_radius_mult()
+	var magnet := t_pickup_radius * _pickup_radius_mult()
 	for p in pickups:
 		if bool(p["collected"]):
 			continue
@@ -392,7 +426,7 @@ func _check_level_up() -> void:
 	while xp >= xp_need:
 		xp -= xp_need
 		level += 1
-		xp_need = int(ceil(float(xp_need) * 1.5))
+		xp_need = int(ceil(float(xp_need) * t_xp_growth))
 		_open_level_choice()
 
 func _open_level_choice() -> void:
