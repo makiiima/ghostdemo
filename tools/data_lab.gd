@@ -48,9 +48,26 @@ var counts_label: Label
 var validate_output: Label
 
 func _ready() -> void:
+	var root := VBoxContainer.new()
+	root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(root)
+
+	# 常驻顶栏：任意 Tab 都能直接返回主菜单
+	var bar := HBoxContainer.new()
+	bar.add_theme_constant_override("separation", 10)
+	root.add_child(bar)
+	bar.add_child(_mk_label("数据调试台", 18))
+	var spacer := Control.new()
+	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bar.add_child(spacer)
+	var back_btn := Button.new()
+	back_btn.text = "返回主菜单 (ESC)"
+	back_btn.pressed.connect(func(): GameFlow.goto("main_menu"))
+	bar.add_child(back_btn)
+
 	tabs = TabContainer.new()
-	tabs.set_anchors_preset(Control.PRESET_FULL_RECT)
-	add_child(tabs)
+	tabs.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	root.add_child(tabs)
 	_add_tab(_build_lab(), "参数实验台")
 	_add_tab(_build_struct_editor(), "结构化编辑")
 	_add_tab(_build_raw_editor(), "JSON 源码")
@@ -72,9 +89,9 @@ func _mk_label(text: String, font_size: int = 16) -> Label:
 
 func _build_lab() -> Control:
 	var scroll := ScrollContainer.new()
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
 	var v := VBoxContainer.new()
-	v.custom_minimum_size = Vector2(660, 0)
 	v.add_theme_constant_override("separation", 8)
 	scroll.add_child(v)
 
@@ -409,12 +426,12 @@ func _build_struct_editor() -> Control:
 	top.add_child(struct_status)
 
 	var scroll := ScrollContainer.new()
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	v.add_child(scroll)
 
 	var inner := VBoxContainer.new()
-	inner.custom_minimum_size = Vector2(660, 0)
 	scroll.add_child(inner)
 
 	struct_box = VBoxContainer.new()
@@ -558,7 +575,7 @@ func _scalar_editor(value: Variant, container: Variant, key) -> Control:
 		return sb
 	var le := LineEdit.new()
 	le.text = str(value)
-	le.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	le.custom_minimum_size = Vector2(300, 0)
 	le.text_changed.connect(func(s): container[key] = s; _mark_struct_dirty())
 	return le
 
