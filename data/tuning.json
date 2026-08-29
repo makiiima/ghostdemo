@@ -7,9 +7,9 @@
     },
     "attack": {
       "base_damage": 1,
-      "base_interval": 0.5,
-      "bullet_speed": 540.0,
-      "attack_range": 560.0
+      "base_interval": 0.45,
+      "bullet_speed": 720.0,
+      "attack_range": 1100.0
     },
     "spawn": {
       "late_acceleration": 0.55,

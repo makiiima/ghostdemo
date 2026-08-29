@@ -44,9 +44,9 @@ var smoke_time := 8.0
 var t_move_speed := 420.0
 var t_invuln := 0.6
 var t_base_damage := 1
-var t_base_interval := 0.5
-var t_bullet_speed := 540.0
-var t_attack_range := 560.0
+var t_base_interval := 0.45
+var t_bullet_speed := 720.0
+var t_attack_range := 1100.0
 var t_max_enemies := 100
 var t_late_accel := 0.55
 var t_late_min := 0.5
@@ -217,7 +217,7 @@ func _auto_attack(delta: float) -> void:
 			"pos": origin, "vel": base_dir.rotated(spread) * t_bullet_speed,
 			"dmg": dmg, "pierce": int(eff["pierce"]),
 			"chain": int(eff["chain"]), "blast_r": float(eff["blast_r"]), "blast_dmg": int(eff["blast_dmg"]),
-			"hit": {},
+			"hit": {}, "target": nearest,
 		})
 	attack_cd = t_base_interval * float(eff["interval_mult"])
 
@@ -388,6 +388,11 @@ func _update_bullets(delta: float) -> void:
 	var vp := get_viewport_rect().size
 	var keep: Array = []
 	for b in bullets:
+		# 子弹追踪：飞行中持续向锁定目标修正方向（目标死亡则直线飞完）
+		var target = b.get("target", null)
+		if target != null and float(target.get("hp", 0.0)) > 0.0:
+			var desired: Vector2 = ((target["pos"] as Vector2) - (b["pos"] as Vector2)).normalized() * t_bullet_speed
+			b["vel"] = (b["vel"] as Vector2).slerp(desired, clampf(10.0 * delta, 0.0, 1.0))
 		b["pos"] = (b["pos"] as Vector2) + (b["vel"] as Vector2) * delta
 		var bp: Vector2 = b["pos"]
 		if bp.y < -20.0 or bp.y > vp.y + 20.0 or bp.x < -20.0 or bp.x > vp.x + 20.0:
@@ -396,7 +401,7 @@ func _update_bullets(delta: float) -> void:
 		for e in enemies:
 			if float(e["hp"]) <= 0.0 or b["hit"].has(e):
 				continue
-			if bp.distance_to(e["pos"]) < float(e["def"]["radius"]) + 5.0:
+			if bp.distance_to(e["pos"]) < float(e["def"]["radius"]) + 6.0:
 				b["hit"][e] = true
 				_hit_enemy(b, e)
 				if int(b["pierce"]) > 0:

@@ -51,7 +51,7 @@
       "op": "below",
       "threshold": 40,
       "enemy": "fact_checker",
-      "weight_add": 30,
+      "weight_add": 22,
       "cause": "准确度低于40：查证党闻讯而来"
     },
     {

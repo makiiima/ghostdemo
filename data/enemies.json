@@ -45,7 +45,7 @@
     {
       "enemy_id": "wall_of_text",
       "name": "小作文墙",
-      "hp": 18,
+      "hp": 12,
       "speed": 45.0,
       "damage": 2,
       "radius": 17.0,
