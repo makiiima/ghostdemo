@@ -17,18 +17,18 @@
       "desc": "回复弹射速提升",
       "max_level": 3,
       "levels": [
-        { "level": 1, "desc": "射速+15%", "effects": { "interval_mult": 0.85 } },
-        { "level": 2, "desc": "射速再+15%", "effects": { "interval_mult": 0.85 } },
-        { "level": 3, "desc": "射速再+15%", "effects": { "interval_mult": 0.85 } }
+        { "level": 1, "desc": "射速+20%", "effects": { "interval_mult": 0.8 } },
+        { "level": 2, "desc": "射速再+25%", "effects": { "interval_mult": 0.75 } },
+        { "level": 3, "desc": "射速再+30%", "effects": { "interval_mult": 0.7 } }
       ]
     },
     {
       "upgrade_id": "multishot",
       "name": "多发齐射",
-      "desc": "每次回复射出多发弹",
+      "desc": "每次回复射出多发弹，各自索敌",
       "max_level": 3,
       "levels": [
-        { "level": 1, "desc": "额外+1发", "effects": { "shots_add": 1 } },
+        { "level": 1, "desc": "额外+1发（额外弹伤害-20%）", "effects": { "shots_add": 1 } },
         { "level": 2, "desc": "额外+1发", "effects": { "shots_add": 1 } },
         { "level": 3, "desc": "额外+1发", "effects": { "shots_add": 1 } }
       ]

@@ -51,6 +51,7 @@ var enemy_speed_mult := 1.0
 var speed_timer := 0.0
 var enemy_freeze_timer := 0.0
 var banner_ttl := 0.0
+var screen_flash := 0.0
 var banner_label: Label
 
 # tuning.json 可调参数（缺省回退到括号内默认值）
@@ -203,11 +204,11 @@ func _upgrade_effects() -> Dictionary:
 	agg["damage_mult"] = dmg_mult
 	return agg
 
-func _nearest_enemy(max_dist: float) -> Variant:
+func _nearest_enemy(max_dist: float, exclude: Dictionary = {}) -> Variant:
 	var best: Variant = null
 	var best_d := max_dist
 	for e in enemies:
-		if float(e["hp"]) <= 0.0:
+		if float(e["hp"]) <= 0.0 or exclude.has(e):
 			continue
 		var d: float = (e["pos"] as Vector2).distance_to(player["pos"])
 		if d < best_d:
@@ -228,15 +229,24 @@ func _auto_attack(delta: float) -> void:
 		base_dir = ((nearest["pos"] as Vector2) - origin).normalized()
 	var dmg := int(ceil((t_base_damage + int(eff["damage_add"])) * float(eff["damage_mult"])))
 	var shots := 1 + int(eff["shots_add"])
+	# 齐射各自索敌（不堆在同一个目标上）；额外弹伤害-20%
+	var volley_used := { nearest: true } if nearest != null else {}
 	for i in shots:
 		var spread := 0.0
 		if shots > 1:
 			spread = deg_to_rad(-SHOT_SPREAD_DEG * (shots - 1) + 2.0 * SHOT_SPREAD_DEG * i)
+		var target = nearest
+		var shot_dmg := dmg
+		if i > 0:
+			target = _nearest_enemy(t_attack_range, volley_used)
+			shot_dmg = int(ceil(float(dmg) * 0.8))
+		if target != null:
+			volley_used[target] = true
 		bullets.append({
 			"pos": origin, "vel": base_dir.rotated(spread) * t_bullet_speed,
-			"dmg": dmg, "pierce": int(eff["pierce"]),
+			"dmg": shot_dmg, "pierce": int(eff["pierce"]),
 			"chain": int(eff["chain"]), "blast_r": float(eff["blast_r"]), "blast_dmg": int(eff["blast_dmg"]),
-			"hit": {}, "target": nearest,
+			"hit": {}, "target": target,
 		})
 	attack_cd = t_base_interval * float(eff["interval_mult"]) * fire_rate_mult
 
@@ -254,27 +264,6 @@ func _hit_enemy(b: Dictionary, e: Dictionary) -> void:
 					continue
 				if (o["pos"] as Vector2).distance_to(e["pos"]) <= float(b["blast_r"]) + float(o["def"]["radius"]):
 					_damage_enemy(o, bd)
-	if int(b["chain"]) > 0:
-		_chain_zap(e, int(ceil(float(dmg) * CHAIN_FACTOR)), int(b["chain"]), b["hit"])
-
-func _chain_zap(from_e: Dictionary, dmg: int, jumps: int, hitset: Dictionary) -> void:
-	if jumps <= 0 or dmg <= 0:
-		return
-	var best: Variant = null
-	var best_d := CHAIN_RANGE
-	for o in enemies:
-		if o == from_e or float(o["hp"]) <= 0.0 or hitset.has(o):
-			continue
-		var d: float = (o["pos"] as Vector2).distance_to(from_e["pos"])
-		if d < best_d:
-			best_d = d
-			best = o
-	if best == null:
-		return
-	hitset[best] = true
-	chain_fx.append({ "a": from_e["pos"], "b": best["pos"], "ttl": 0.18 })
-	_damage_enemy(best, dmg)
-	_chain_zap(best, int(ceil(float(dmg) * CHAIN_FACTOR)), jumps - 1, hitset)
 
 func _damage_enemy(e: Dictionary, dmg: int) -> void:
 	if float(e["hp"]) <= 0.0:
@@ -414,13 +403,14 @@ func _pick_enemy_id() -> String:
 			break
 	return chosen
 
-func _spawn_enemy(chosen: String) -> void:
+func _spawn_enemy(chosen: String, hp_mult := 1.0, at_x := -1.0) -> void:
 	var def: Dictionary = enemy_defs.get(chosen, enemy_defs["casual_comment"])
 	var vp := get_viewport_rect().size
+	var px := rng.randf_range(30.0, vp.x - 30.0) if at_x < 0.0 else at_x
 	enemies.append({
 		"id": chosen, "def": def,
-		"pos": Vector2(rng.randf_range(30.0, vp.x - 30.0), -40.0),
-		"hp": float(def["hp"]), "max_hp": float(def["hp"]),
+		"pos": Vector2(px, -40.0),
+		"hp": float(def["hp"]) * hp_mult, "max_hp": float(def["hp"]) * hp_mult,
 		"atk_cd": rng.randf_range(0.5, 2.0), "touch_cd": 0.0,
 		"flash": 0.0, "phase": rng.randf_range(0.0, TAU),
 	})
@@ -449,6 +439,26 @@ func _update_bullets(delta: float) -> void:
 				_hit_enemy(b, e)
 				if int(b["pierce"]) > 0:
 					b["pierce"] = int(b["pierce"]) - 1
+				elif int(b["chain"]) > 0:
+					# 物理弹射：子弹本体转向最近的未命中敌人（从命中位置找），伤害逐跳衰减
+					var nxt: Variant = null
+					var nd := CHAIN_RANGE
+					for o in enemies:
+						if o == e or float(o["hp"]) <= 0.0 or b["hit"].has(o):
+							continue
+						var od: float = (o["pos"] as Vector2).distance_to(e["pos"])
+						if od < nd:
+							nd = od
+							nxt = o
+					if nxt != null:
+						b["chain"] = int(b["chain"]) - 1
+						b["dmg"] = int(ceil(float(b["dmg"]) * CHAIN_FACTOR))
+						chain_fx.append({ "a": e["pos"], "b": (nxt as Dictionary)["pos"], "ttl": 0.18 })
+						b["vel"] = (((nxt as Dictionary)["pos"] as Vector2) - bp).normalized() * t_bullet_speed
+						b["target"] = nxt
+					else:
+						consumed = true
+						break
 				else:
 					consumed = true
 					break
@@ -489,6 +499,8 @@ func _update_events(delta: float) -> void:
 		banner_ttl -= delta
 		if banner_ttl <= 0.0:
 			banner_label.visible = false
+	if screen_flash > 0.0:
+		screen_flash = maxf(0.0, screen_flash - delta * 1.5)
 	if enemy_freeze_timer > 0.0:
 		enemy_freeze_timer -= delta
 	while not events_queue.is_empty() and elapsed >= float(events_queue[0]["at"]):
@@ -501,6 +513,7 @@ func _trigger_event(def: Dictionary) -> void:
 			fire_rate_mult = float(params.get("mult", 1.0))
 			spawn_boost = float(params.get("spawn_mult", 1.0))
 			fire_rate_timer = float(params.get("duration", 10.0))
+			
 		"spawn_wave":
 			for i in int(params.get("count", 3)):
 				if enemies.size() < t_max_enemies:
@@ -522,12 +535,14 @@ func _trigger_event(def: Dictionary) -> void:
 			enemy_freeze_timer = float(params.get("duration", 2.0))
 		"faction_war":
 			var cnt := int(params.get("count", 4))
+			var hpm := float(params.get("hp_mult", 1.0))
+			var fvp := get_viewport_rect().size
 			for i in cnt:
-				if enemies.size() < t_max_enemies:
-					_spawn_enemy("faction_red")
-			for i in cnt:
-				if enemies.size() < t_max_enemies:
-					_spawn_enemy("faction_blue")
+				if enemies.size() >= t_max_enemies - 1:
+					break
+				var px := rng.randf_range(140.0, fvp.x - 140.0)
+				_spawn_enemy("faction_red", hpm, px - 26.0)
+				_spawn_enemy("faction_blue", hpm, px + 26.0)
 		"purge":
 			var ratio := float(params.get("ratio", 0.5))
 			var n := int(ceil(float(enemies.size()) * ratio))
@@ -543,8 +558,10 @@ func _trigger_event(def: Dictionary) -> void:
 	var col := Color(0.8, 0.8, 0.8)
 	if str(def.get("rarity", "")) == "rare":
 		col = Color(1.0, 0.85, 0.3)
+		
 	elif str(def.get("rarity", "")) == "epic":
 		col = Color(0.8, 0.5, 1.0)
+	screen_flash = 0.22
 	_show_banner("【%s】%s" % [str(def.get("name", "")), str(def.get("desc", ""))], col)
 
 func _show_banner(text: String, col: Color) -> void:
@@ -729,7 +746,9 @@ func _draw() -> void:
 	draw_rect(bar_rect, Color(1, 1, 1, 0.18), false, 1.5)
 
 	for b in bullets:
-		draw_circle(b["pos"], 4.0, Color(0.6, 1.0, 0.6))
+		# 弹体大小与伤害挂钩
+		var bradius := 3.5 + 0.9 * minf(float(b["dmg"]), 8.0)
+		draw_circle(b["pos"], bradius, Color(0.6, 1.0, 0.6))
 	for b in enemy_bullets:
 		draw_circle(b["pos"], 5.0, Color(0.4, 0.7, 1.0))
 	for e in enemies:
@@ -762,3 +781,5 @@ func _draw() -> void:
 	var pp: Vector2 = player["pos"]
 	var tri := PackedVector2Array([pp + Vector2(0, -14), pp + Vector2(-11, 10), pp + Vector2(11, 10)])
 	draw_colored_polygon(tri, Color(1, 1, 1) if invuln <= 0.0 else Color(1, 0.4, 0.4))
+	if screen_flash > 0.0:
+		draw_rect(Rect2(Vector2.ZERO, vp), Color(1, 1, 1, screen_flash * 0.5))

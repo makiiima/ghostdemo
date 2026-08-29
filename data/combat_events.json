@@ -46,7 +46,7 @@
       "desc": "被拉踩的两派粉丝组团冲进评论区互殴——坐收渔利，点赞管饱！",
       "rarity": "rare",
       "kind": "faction_war",
-      "params": { "count": 4 }
+      "params": { "count": 5, "hp_mult": 3.0 }
     },
     {
       "event_id": "ev_mom_came",
@@ -67,10 +67,10 @@
     {
       "event_id": "ev_mod_came",
       "name": "吧务出场",
-      "desc": "吧务开始删楼：随机一半评论直接消失。",
-      "rarity": "common",
+      "desc": "吧务开始删楼：随机四成评论直接消失。",
+      "rarity": "rare",
       "kind": "purge",
-      "params": { "ratio": 0.5 }
+      "params": { "ratio": 0.4 }
     },
     {
       "event_id": "ev_troll_mode",
@@ -83,10 +83,10 @@
     {
       "event_id": "ev_ad_break",
       "name": "无法跳过的广告",
-      "desc": "评论区插入 15 秒广告（你不能跳过）：全员emo，速度大幅下降。",
+      "desc": "评论区插入 15 秒广告（你不能跳过）：全员emo，速度减半。",
       "rarity": "common",
       "kind": "enemy_speed_mult",
-      "params": { "mult": 0.3, "duration": 4.0 }
+      "params": { "mult": 0.5, "duration": 3.0 }
     }
   ]
 }
