@@ -198,7 +198,8 @@
           "text": "拉踩向二创：A角色吊打B角色",
           "deltas": { "rumor": 12, "value": 10, "accuracy": -4 },
           "tag": "split_faction",
-          "hint": "两派开战，小作文横飞"
+          "hint": "两派开战，小作文横飞",
+          "combat_event": "ev_dogfight"
         }
       ]
     },
@@ -362,7 +363,8 @@
           "text": "置顶高质量长评引导讨论",
           "deltas": { "accuracy": 6, "professionalism": 6, "rumor": -4 },
           "tag": "cited_source",
-          "hint": "讨论氛围变好"
+          "hint": "讨论氛围变好",
+          "combat_event": "ev_mod_came"
         },
         {
           "option_id": "m02_b",
@@ -502,7 +504,8 @@
           "text": "明确站队带节奏",
           "deltas": { "rumor": 14, "value": 12, "accuracy": -8 },
           "tag": "split_faction",
-          "hint": "红蓝开战，热度拉满"
+          "hint": "红蓝开战，热度拉满",
+          "combat_event": "ev_dogfight"
         },
         {
           "option_id": "t12_b",
@@ -530,7 +533,8 @@
           "text": "连夜造梗图拱火",
           "deltas": { "rumor": 12, "value": 6, "professionalism": -4 },
           "tag": "hot_topic",
-          "hint": "传播极快，火也烧到自己"
+          "hint": "传播极快，火也烧到自己",
+          "combat_event": "ev_mom_came"
         },
         {
           "option_id": "t13_b",
@@ -621,7 +625,8 @@
           "text": "反挂回去，以暴制暴",
           "deltas": { "rumor": 14, "value": 10, "accuracy": -8 },
           "tag": "personal_attack",
-          "hint": "极度危险，但很上头"
+          "hint": "极度危险，但很上头",
+          "combat_event": "ev_troll_mode"
         }
       ]
     },
@@ -649,7 +654,8 @@
           "text": "放养，让粉丝自发安利",
           "deltas": { "rumor": 6, "value": 6 },
           "tag": "hot_topic",
-          "hint": "不可控但免费流量"
+          "hint": "不可控但免费流量",
+          "combat_event": "ev_whale"
         }
       ]
     },

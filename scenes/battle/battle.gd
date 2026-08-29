@@ -40,7 +40,7 @@ var finishing := false
 var smoke := false
 var smoke_time := 8.0
 
-# 战斗事件（来自草稿选项，种子调度）
+# 战斗事件（来自草稿选项，种子调度；无预告，触发即横幅突入）
 var events_queue: Array = []
 var fire_rate_mult := 1.0
 var fire_rate_timer := 0.0
@@ -49,8 +49,8 @@ var like_mult := 1.0
 var like_timer := 0.0
 var enemy_speed_mult := 1.0
 var speed_timer := 0.0
+var enemy_freeze_timer := 0.0
 var banner_ttl := 0.0
-var lbl_event: Label
 var banner_label: Label
 
 # tuning.json 可调参数（缺省回退到括号内默认值）
@@ -309,7 +309,11 @@ func _update_enemies(delta: float) -> void:
 		if float(e["hp"]) <= 0.0:
 			continue
 		e["touch_cd"] = maxf(0.0, float(e.get("touch_cd", 0.0)) - delta)
+		e["fcd"] = maxf(0.0, float(e.get("fcd", 0.0)) - delta)
 		e["flash"] = maxf(0.0, float(e.get("flash", 0.0)) - delta)
+		if enemy_freeze_timer > 0.0:
+			# 节目效果：全场石化（仍可被攻击）
+			continue
 		var d: Dictionary = e["def"]
 		var speed := float(d["speed"]) * float(e.get("speed_mult", 1.0)) * enemy_speed_mult
 		var to_p: Vector2 = (player["pos"] as Vector2) - (e["pos"] as Vector2)
@@ -373,6 +377,14 @@ func _update_enemies(delta: float) -> void:
 				var n := dd.normalized()
 				a["pos"] = (a["pos"] as Vector2) - n * push
 				b["pos"] = (b["pos"] as Vector2) + n * push
+			# 派系内战：红蓝接触互掉血（神仙打架，坐收渔利）
+			var fa := str(a["def"].get("faction", ""))
+			var fb := str(b["def"].get("faction", ""))
+			if fa != "" and fb != "" and fa != fb and float(a.get("fcd", 0.0)) <= 0.0 and float(b.get("fcd", 0.0)) <= 0.0:
+				a["fcd"] = 1.0
+				b["fcd"] = 1.0
+				_damage_enemy(a, 1)
+				_damage_enemy(b, 1)
 	enemies = enemies.filter(func(e): return float(e["hp"]) > 0.0)
 
 func _spawn(delta: float) -> void:
@@ -477,9 +489,10 @@ func _update_events(delta: float) -> void:
 		banner_ttl -= delta
 		if banner_ttl <= 0.0:
 			banner_label.visible = false
+	if enemy_freeze_timer > 0.0:
+		enemy_freeze_timer -= delta
 	while not events_queue.is_empty() and elapsed >= float(events_queue[0]["at"]):
 		_trigger_event(events_queue.pop_front()["def"])
-	_update_event_hud()
 
 func _trigger_event(def: Dictionary) -> void:
 	var params: Dictionary = def.get("params", {})
@@ -505,6 +518,28 @@ func _trigger_event(def: Dictionary) -> void:
 		"enemy_speed_mult":
 			enemy_speed_mult = float(params.get("mult", 1.0))
 			speed_timer = float(params.get("duration", 10.0))
+		"freeze":
+			enemy_freeze_timer = float(params.get("duration", 2.0))
+		"faction_war":
+			var cnt := int(params.get("count", 4))
+			for i in cnt:
+				if enemies.size() < t_max_enemies:
+					_spawn_enemy("faction_red")
+			for i in cnt:
+				if enemies.size() < t_max_enemies:
+					_spawn_enemy("faction_blue")
+		"purge":
+			var ratio := float(params.get("ratio", 0.5))
+			var n := int(ceil(float(enemies.size()) * ratio))
+			for i in n:
+				if enemies.is_empty():
+					break
+				enemies.remove_at(rng.randi_range(0, enemies.size() - 1))
+		"troll_mode":
+			enemy_speed_mult = float(params.get("speed_mult", 1.0))
+			speed_timer = float(params.get("duration", 10.0))
+			like_mult = float(params.get("like_mult", 1.0))
+			like_timer = float(params.get("duration", 10.0))
 	var col := Color(0.8, 0.8, 0.8)
 	if str(def.get("rarity", "")) == "rare":
 		col = Color(1.0, 0.85, 0.3)
@@ -517,12 +552,6 @@ func _show_banner(text: String, col: Color) -> void:
 	banner_label.modulate = col
 	banner_label.visible = true
 	banner_ttl = 3.5
-
-func _update_event_hud() -> void:
-	for ev in events_queue:
-		lbl_event.text = "事件预告：%s（%.0f 秒后）" % [str(ev["def"]["name"]), maxf(0.0, float(ev["at"]) - elapsed)]
-		return
-	lbl_event.text = "事件预告：无"
 
 func _update_fx(delta: float) -> void:
 	for b in bursts:
@@ -625,10 +654,8 @@ func _build_hud() -> void:
 	lbl_likes = Label.new()
 	lbl_exposure = Label.new()
 	lbl_strategies = Label.new()
-	lbl_event = Label.new()
-	for l in [lbl_time, lbl_hp, lbl_level, lbl_likes, lbl_exposure, lbl_strategies, lbl_event]:
+	for l in [lbl_time, lbl_hp, lbl_level, lbl_likes, lbl_exposure, lbl_strategies]:
 		v.add_child(l)
-	lbl_event.modulate = Color(1.0, 0.9, 0.5)
 	var preview_names: Array = []
 	for e in config.get("preview_enemies", []):
 		preview_names.append(str(e["name"]))

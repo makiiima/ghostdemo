@@ -54,18 +54,10 @@ func _ready() -> void:
 	hash_lbl.modulate = Color(0.6, 0.6, 0.6)
 	v.add_child(hash_lbl)
 
-	v.add_child(HSeparator.new())
-	var events := Campaign.draft_events()
-	var ev_title := Label.new()
-	ev_title.text = "本场事件预告" if not events.is_empty() else "本场事件预告：无（未选择会引发事件的选项）"
-	ev_title.add_theme_font_size_override("font_size", 20)
-	v.add_child(ev_title)
-	for ev in events:
-		var el := Label.new()
-		el.text = "· [%s] %s：%s" % [str(ev["rarity"]), str(ev["name"]), str(ev["desc"])]
-		el.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		el.modulate = Color(1.0, 0.85, 0.3) if str(ev["rarity"]) != "common" else Color(0.75, 0.75, 0.75)
-		v.add_child(el)
+	var secret := Label.new()
+	secret.text = "……以及一些在战斗中才会发生的事。"
+	secret.modulate = Color(0.5, 0.5, 0.5)
+	v.add_child(secret)
 
 	var btn := Button.new()
 	btn.text = "发布视频"

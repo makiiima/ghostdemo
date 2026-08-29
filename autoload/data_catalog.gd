@@ -183,7 +183,7 @@ func validate() -> Array:
 	if not has_always:
 		errors.append("endings 缺少 always 兜底结局")
 
-	var known_kinds := ["fire_rate_mult", "spawn_wave", "like_mult", "remove_enemy", "enemy_speed_mult"]
+	var known_kinds := ["fire_rate_mult", "spawn_wave", "like_mult", "remove_enemy", "enemy_speed_mult", "faction_war", "freeze", "purge", "troll_mode"]
 	var known_rarity := ["common", "rare", "epic"]
 	for ev in combat_events_arr:
 		var evid := str(ev.get("event_id", ""))
@@ -210,6 +210,18 @@ func validate() -> Array:
 			"enemy_speed_mult":
 				if not p.has("mult") or not p.has("duration"):
 					errors.append("%s: enemy_speed_mult 需要 mult/duration" % evid)
+			"faction_war":
+				if not p.has("count"):
+					errors.append("%s: faction_war 需要 count" % evid)
+			"freeze":
+				if not p.has("duration"):
+					errors.append("%s: freeze 需要 duration" % evid)
+			"purge":
+				if not p.has("ratio"):
+					errors.append("%s: purge 需要 ratio" % evid)
+			"troll_mode":
+				if not p.has("speed_mult") or not p.has("like_mult") or not p.has("duration"):
+					errors.append("%s: troll_mode 需要 speed_mult/like_mult/duration" % evid)
 
 	var tuning: Dictionary = data["tuning"]["tuning"]
 	var required_tuning := {
