@@ -13,7 +13,9 @@ func _initialize() -> void:
 	for p in paths:
 		if p.ends_with(".gd"):
 			var s = load(p)
-			if s == null or not (s is Script):
+			# --script 模式下 autoload 脚本与本脚本自身无法重新编译（缺全局单例），跳过严格检查
+			var strict: bool = not p.begins_with("res://autoload/") and p != "res://tests/load_all.gd"
+			if s == null or not (s is Script) or (strict and (s as Script).reload() != OK):
 				printerr("LOAD FAIL: " + p)
 				failures += 1
 		elif p.ends_with(".tscn"):
