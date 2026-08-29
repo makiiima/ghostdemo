@@ -88,7 +88,7 @@ func _ready() -> void:
 
 	v.add_child(HSeparator.new())
 	var battle_tip := Label.new()
-	battle_tip.text = "战斗操作：A/D 或 ←/→ 在底部左右移动，回复弹自动瞄准最近的敌人；点赞掉落自动吸附，攒满经验升级三选一。"
+	 battle_tip.text = "战斗操作：A/D 或 ←/→ 左右移动，回复弹自动瞄准最近的敌人；击杀直接获得点赞与经验，升级三选一强化你的回复弹（齐射/穿透/转发连锁/爆点引爆/射速/重击）。"
 	battle_tip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	battle_tip.modulate = Color(0.8, 0.8, 0.8)
 	v.add_child(battle_tip)

@@ -176,7 +176,7 @@ func validate() -> Array:
 
 	var tuning: Dictionary = data["tuning"]["tuning"]
 	var required_tuning := {
-		"player": ["base_hp", "move_speed", "invuln_time", "pickup_radius"],
+		"player": ["base_hp", "move_speed", "invuln_time"],
 		"attack": ["base_damage", "base_interval", "bullet_speed", "attack_range"],
 		"spawn": ["late_acceleration", "late_min_factor", "max_enemies"],
 		"compiler": ["reward_rumor_div", "reward_accuracy_div", "budget_rumor_div", "budget_exposure_div", "risk_tag_bonus", "risk_levels"],

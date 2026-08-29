@@ -1,36 +1,69 @@
 {
   "upgrades": [
     {
-      "upgrade_id": "reply_direct",
-      "name": "正面回复",
-      "desc": "稳定单体伤害",
+      "upgrade_id": "heavy",
+      "name": "长文重锤",
+      "desc": "单发回复伤害提升",
       "max_level": 3,
       "levels": [
         { "level": 1, "desc": "回复弹伤害+1", "effects": { "damage_add": 1 } },
-        { "level": 2, "desc": "伤害+1，射速提升", "effects": { "damage_add": 1, "interval_mult": 0.85 } },
-        { "level": 3, "desc": "伤害+1，子弹可穿透1个目标", "effects": { "damage_add": 1, "pierce": 1 } }
+        { "level": 2, "desc": "回复弹伤害再+1", "effects": { "damage_add": 1 } },
+        { "level": 3, "desc": "回复弹伤害再+1", "effects": { "damage_add": 1 } }
       ]
     },
     {
-      "upgrade_id": "meme_burst",
-      "name": "梗图扩散",
-      "desc": "周期性范围爆发",
+      "upgrade_id": "rapid",
+      "name": "快速回评",
+      "desc": "回复弹射速提升",
       "max_level": 3,
       "levels": [
-        { "level": 1, "desc": "周期性释放梗图冲击波", "effects": { "burst_cd": 3.6, "burst_radius": 130.0, "burst_dmg": 3 } },
-        { "level": 2, "desc": "范围与伤害提升", "effects": { "burst_cd": 3.2, "burst_radius": 160.0, "burst_dmg": 5 } },
-        { "level": 3, "desc": "范围伤害进一步提升", "effects": { "burst_cd": 2.8, "burst_radius": 200.0, "burst_dmg": 7 } }
+        { "level": 1, "desc": "射速+15%", "effects": { "interval_mult": 0.85 } },
+        { "level": 2, "desc": "射速再+15%", "effects": { "interval_mult": 0.85 } },
+        { "level": 3, "desc": "射速再+15%", "effects": { "interval_mult": 0.85 } }
       ]
     },
     {
-      "upgrade_id": "citation_orbit",
-      "name": "引用护环",
-      "desc": "环绕护体，克制查证党",
+      "upgrade_id": "multishot",
+      "name": "多发齐射",
+      "desc": "每次回复射出多发弹",
       "max_level": 3,
       "levels": [
-        { "level": 1, "desc": "1枚引用环绕，接触伤害2", "effects": { "orbs": 1, "orb_dmg": 2 } },
-        { "level": 2, "desc": "2枚引用环绕，伤害提升", "effects": { "orbs": 2, "orb_dmg": 3 } },
-        { "level": 3, "desc": "3枚引用环绕，伤害进一步提升", "effects": { "orbs": 3, "orb_dmg": 4 } }
+        { "level": 1, "desc": "额外+1发", "effects": { "shots_add": 1 } },
+        { "level": 2, "desc": "额外+1发", "effects": { "shots_add": 1 } },
+        { "level": 3, "desc": "额外+1发", "effects": { "shots_add": 1 } }
+      ]
+    },
+    {
+      "upgrade_id": "pierce",
+      "name": "逐条穿透",
+      "desc": "回复弹穿透敌人继续飞行",
+      "max_level": 3,
+      "levels": [
+        { "level": 1, "desc": "穿透1个目标", "effects": { "pierce": 1 } },
+        { "level": 2, "desc": "穿透2个目标", "effects": { "pierce": 1 } },
+        { "level": 3, "desc": "穿透3个目标", "effects": { "pierce": 1 } }
+      ]
+    },
+    {
+      "upgrade_id": "chain",
+      "name": "转发连锁",
+      "desc": "命中后弹射到邻近敌人",
+      "max_level": 3,
+      "levels": [
+        { "level": 1, "desc": "弹射1次，伤害60%", "effects": { "chain_add": 1 } },
+        { "level": 2, "desc": "弹射2次", "effects": { "chain_add": 1 } },
+        { "level": 3, "desc": "弹射3次", "effects": { "chain_add": 1 } }
+      ]
+    },
+    {
+      "upgrade_id": "blast",
+      "name": "爆点引爆",
+      "desc": "命中时范围爆炸",
+      "max_level": 3,
+      "levels": [
+        { "level": 1, "desc": "爆炸范围60，伤害1", "effects": { "blast_r_add": 60.0, "blast_dmg_add": 1 } },
+        { "level": 2, "desc": "范围100，伤害2", "effects": { "blast_r_add": 40.0, "blast_dmg_add": 1 } },
+        { "level": 3, "desc": "范围140，伤害3", "effects": { "blast_r_add": 40.0, "blast_dmg_add": 1 } }
       ]
     }
   ]

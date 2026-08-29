@@ -31,10 +31,10 @@
       "effect": { "exposure_mult": 0.8 }
     },
     {
-      "skill_id": "skill_like_magnet",
-      "name": "热度嗅觉",
-      "desc": "拾取点赞的范围+50%",
-      "effect": { "pickup_radius_mult": 1.5 }
+      "skill_id": "skill_like_harvest",
+      "name": "热度收割",
+      "desc": "击杀获得的点赞+25%",
+      "effect": { "kill_like_mult": 1.25 }
     }
   ]
 }

@@ -1,13 +1,15 @@
 extends Node2D
 ## 评论战斗（类雷电 / 竖屏）：复刻评论区体验——
 ## 敌人是自上而下刷出来的"评论气泡"，玩家在底部回复框上方左右移动，
-## 回复弹自动向上发射；敌人触底回卷（评论区滚不到头），举报机触底额外+1暴露。
-## 手动移动 + 距离判定，不使用物理引擎；上限 100 个活动敌人。
+## 回复弹自动瞄准最近的敌人；击杀直接获得点赞与经验（无拾取）。
+## 升级三选一全部是对"回复弹"的子弹强化：齐射 / 穿透 / 转发连锁 / 爆点引爆 / 射速 / 重击。
+## 手动移动 + 距离判定，不使用物理引擎；活动敌人上限由 tuning 控制。
 
 const PLAYER_RADIUS := 12.0
 const PLAYER_Y_FROM_BOTTOM := 90.0
-const ORBIT_RADIUS := 70.0
-const ORB_RADIUS := 9.0
+const CHAIN_RANGE := 200.0
+const CHAIN_FACTOR := 0.65
+const SHOT_SPREAD_DEG := 8.0
 
 var config: Dictionary = {}
 var round_def: Dictionary = {}
@@ -17,8 +19,8 @@ var player := {}
 var enemies: Array = []
 var bullets: Array = []
 var enemy_bullets: Array = []
-var pickups: Array = []
-var bursts: Array = []
+var bursts: Array = []   # 爆点引爆的扩散圈
+var chain_fx: Array = [] # 转发连锁的电弧
 
 var likes := 0
 var kills := 0
@@ -30,18 +32,17 @@ var time_left := 0.0
 var elapsed := 0.0
 var spawn_timer := 1.0
 var attack_cd := 0.0
-var burst_timer := 1.0
 var invuln := 0.0
 var exposure_gained := 0.0
 var rng := RandomNumberGenerator.new()
 var running := true
 var finishing := false
 var smoke := false
+var smoke_time := 8.0
 
 # tuning.json 可调参数（缺省回退到括号内默认值）
 var t_move_speed := 420.0
 var t_invuln := 0.6
-var t_pickup_radius := 70.0
 var t_base_damage := 1
 var t_base_interval := 0.5
 var t_bullet_speed := 540.0
@@ -64,6 +65,9 @@ var level_box: VBoxContainer
 
 func _ready() -> void:
 	smoke = OS.get_cmdline_user_args().has("--smoke")
+	for a in OS.get_cmdline_user_args():
+		if str(a).begins_with("--smoke-time="):
+			smoke_time = float(str(a).split("=")[1])
 	if smoke:
 		# 无头冒烟：自动开新局并选完 6 张卡，使战斗可独立运行
 		Campaign.new_game(42)
@@ -88,7 +92,6 @@ func _ready() -> void:
 	var tm: Dictionary = tuning.get("battle_misc", {})
 	t_move_speed = float(tp.get("move_speed", 420.0))
 	t_invuln = float(tp.get("invuln_time", 0.6))
-	t_pickup_radius = float(tp.get("pickup_radius", 70.0))
 	t_base_damage = int(ta.get("base_damage", 1))
 	t_base_interval = float(ta.get("base_interval", 0.5))
 	t_bullet_speed = float(ta.get("bullet_speed", 540.0))
@@ -108,8 +111,8 @@ func _ready() -> void:
 	var vp := get_viewport_rect().size
 	player = { "pos": Vector2(vp.x / 2.0, vp.y - PLAYER_Y_FROM_BOTTOM), "hp": max_hp, "max_hp": max_hp }
 	time_left = float(round_def.get("combat_duration", 90.0))
-	rng = Campaign.rng_for("combat")
 	xp_need = t_xp_base
+	rng = Campaign.rng_for("combat")
 	_build_hud()
 	_build_level_panel()
 
@@ -124,15 +127,13 @@ func _process(delta: float) -> void:
 	invuln = maxf(0.0, invuln - delta)
 	_move_player(delta)
 	_auto_attack(delta)
-	_update_burst(delta)
-	_update_orbits(delta)
 	_update_enemies(delta)
 	_update_bullets(delta)
-	_update_pickups(delta)
+	_update_fx(delta)
 	_check_level_up()
 	_spawn(delta)
 	_update_hud()
-	if smoke and elapsed >= 8.0:
+	if smoke and elapsed >= smoke_time:
 		print("BATTLE SMOKE: likes=%d kills=%d enemies_alive=%d exposure=%.0f level=%d" % [likes, kills, enemies.size(), exposure_gained, level])
 		print("BATTLE SMOKE PASSED")
 		get_tree().quit(0)
@@ -157,10 +158,10 @@ func _move_player(delta: float) -> void:
 	pos.x = clampf(pos.x + dir * t_move_speed * delta, 30.0, vp.x - 30.0)
 	player["pos"] = pos
 
-# --- 攻击：回复弹自动向上 ---
+# --- 攻击：子弹强化聚合 ---
 
 func _upgrade_effects() -> Dictionary:
-	var agg := { "damage_add": 0, "interval_mult": 1.0, "pierce": 0, "burst_cd": 0.0, "burst_radius": 0.0, "burst_dmg": 0, "orbs": 0, "orb_dmg": 0 }
+	var agg := { "damage_add": 0, "interval_mult": 1.0, "shots_add": 0, "pierce": 0, "chain": 0, "blast_r": 0.0, "blast_dmg": 0 }
 	for id in upgrades:
 		var lv := int(upgrades[id])
 		var udef: Dictionary = upgrade_defs.get(id, {})
@@ -168,14 +169,13 @@ func _upgrade_effects() -> Dictionary:
 			if int(l["level"]) == lv:
 				for k in l["effects"]:
 					var v = l["effects"][k]
-					if not agg.has(k):
-						continue
-					if k == "interval_mult":
-						agg[k] = float(agg[k]) * float(v)
-					elif k in ["damage_add", "pierce", "orbs", "burst_dmg"]:
-						agg[k] = int(agg[k]) + int(v)
-					else:
-						agg[k] = maxf(float(agg[k]), float(v))
+					match k:
+						"interval_mult":
+							agg[k] = float(agg[k]) * float(v)
+						"damage_add", "shots_add", "pierce", "chain", "blast_dmg":
+							agg[k] = int(agg[k]) + int(v)
+						"blast_r_add":
+							agg["blast_r"] = float(agg["blast_r"]) + float(v)
 	var dmg_mult := 1.0
 	for s in Campaign.skill_defs():
 		var eff = s.get("effect", {})
@@ -203,47 +203,59 @@ func _auto_attack(delta: float) -> void:
 		return
 	var origin: Vector2 = (player["pos"] as Vector2) + Vector2(0, -PLAYER_RADIUS - 2)
 	# 自动瞄准：优先朝最近的敌人；无目标时回退直上
-	var dir := Vector2(0, -1)
+	var base_dir := Vector2(0, -1)
 	var nearest = _nearest_enemy(t_attack_range)
 	if nearest != null:
-		dir = ((nearest["pos"] as Vector2) - origin).normalized()
+		base_dir = ((nearest["pos"] as Vector2) - origin).normalized()
 	var dmg := int(ceil((t_base_damage + int(eff["damage_add"])) * float(eff["damage_mult"])))
-	bullets.append({ "pos": origin, "vel": dir * t_bullet_speed, "dmg": dmg, "pierce": int(eff["pierce"]), "hit": {} })
+	var shots := 1 + int(eff["shots_add"])
+	for i in shots:
+		var spread := 0.0
+		if shots > 1:
+			spread = deg_to_rad(-SHOT_SPREAD_DEG * (shots - 1) + 2.0 * SHOT_SPREAD_DEG * i)
+		bullets.append({
+			"pos": origin, "vel": base_dir.rotated(spread) * t_bullet_speed,
+			"dmg": dmg, "pierce": int(eff["pierce"]),
+			"chain": int(eff["chain"]), "blast_r": float(eff["blast_r"]), "blast_dmg": int(eff["blast_dmg"]),
+			"hit": {},
+		})
 	attack_cd = t_base_interval * float(eff["interval_mult"])
 
-func _update_burst(delta: float) -> void:
-	var eff := _upgrade_effects()
-	for b in bursts:
-		b["life"] = float(b["life"]) - delta
-	bursts = bursts.filter(func(b): return float(b["life"]) > 0.0)
-	if float(eff["burst_cd"]) <= 0.0:
-		return
-	burst_timer -= delta
-	if burst_timer > 0.0:
-		return
-	burst_timer = float(eff["burst_cd"])
-	var r := float(eff["burst_radius"])
-	bursts.append({ "pos": player["pos"], "radius": r, "life": 0.35 })
-	var dmg := int(ceil(float(eff["burst_dmg"]) * float(eff["damage_mult"])))
-	for e in enemies:
-		if float(e["hp"]) > 0.0 and (e["pos"] as Vector2).distance_to(player["pos"]) <= r + float(e["def"]["radius"]):
-			_damage_enemy(e, dmg)
+# --- 命中结算：直伤 → 爆点 AOE → 转发连锁 ---
 
-func _update_orbits(delta: float) -> void:
-	var eff := _upgrade_effects()
-	var orbs := int(eff["orbs"])
-	if orbs <= 0:
+func _hit_enemy(b: Dictionary, e: Dictionary) -> void:
+	var dmg := int(b["dmg"])
+	_damage_enemy(e, dmg)
+	if float(b["blast_r"]) > 0.0:
+		bursts.append({ "pos": e["pos"], "radius": float(b["blast_r"]), "life": 0.35 })
+		var bd := int(b["blast_dmg"])
+		if bd > 0:
+			for o in enemies:
+				if o == e or float(o["hp"]) <= 0.0:
+					continue
+				if (o["pos"] as Vector2).distance_to(e["pos"]) <= float(b["blast_r"]) + float(o["def"]["radius"]):
+					_damage_enemy(o, bd)
+	if int(b["chain"]) > 0:
+		_chain_zap(e, int(ceil(float(dmg) * CHAIN_FACTOR)), int(b["chain"]), b["hit"])
+
+func _chain_zap(from_e: Dictionary, dmg: int, jumps: int, hitset: Dictionary) -> void:
+	if jumps <= 0 or dmg <= 0:
 		return
-	var dmg := int(ceil(float(eff["orb_dmg"]) * float(eff["damage_mult"])))
-	for i in orbs:
-		var ang := elapsed * 3.0 + TAU * i / float(orbs)
-		var opos: Vector2 = (player["pos"] as Vector2) + Vector2(cos(ang), sin(ang)) * ORBIT_RADIUS
-		for e in enemies:
-			if float(e["hp"]) <= 0.0 or float(e.get("orb_cd", 0.0)) > 0.0:
-				continue
-			if (e["pos"] as Vector2).distance_to(opos) < ORB_RADIUS + float(e["def"]["radius"]):
-				_damage_enemy(e, dmg)
-				e["orb_cd"] = 0.4
+	var best: Variant = null
+	var best_d := CHAIN_RANGE
+	for o in enemies:
+		if o == from_e or float(o["hp"]) <= 0.0 or hitset.has(o):
+			continue
+		var d: float = (o["pos"] as Vector2).distance_to(from_e["pos"])
+		if d < best_d:
+			best_d = d
+			best = o
+	if best == null:
+		return
+	hitset[best] = true
+	chain_fx.append({ "a": from_e["pos"], "b": best["pos"], "ttl": 0.18 })
+	_damage_enemy(best, dmg)
+	_chain_zap(best, int(ceil(float(dmg) * CHAIN_FACTOR)), jumps - 1, hitset)
 
 func _damage_enemy(e: Dictionary, dmg: int) -> void:
 	if float(e["hp"]) <= 0.0:
@@ -252,7 +264,17 @@ func _damage_enemy(e: Dictionary, dmg: int) -> void:
 	e["flash"] = 0.1
 	if float(e["hp"]) <= 0.0:
 		kills += 1
-		pickups.append({ "pos": e["pos"], "value": int(e["def"].get("like_value", 1)), "pulling": false, "collected": false })
+		var gain := int(ceil(float(e["def"].get("like_value", 1)) * _kill_like_mult()))
+		likes += gain
+		xp += gain
+
+func _kill_like_mult() -> float:
+	var m := 1.0
+	for s in Campaign.skill_defs():
+		var eff = s.get("effect", {})
+		if eff is Dictionary and eff.has("kill_like_mult"):
+			m *= float(eff["kill_like_mult"])
+	return m
 
 # --- 敌人：自上而下 ---
 
@@ -261,7 +283,6 @@ func _update_enemies(delta: float) -> void:
 	for e in enemies:
 		if float(e["hp"]) <= 0.0:
 			continue
-		e["orb_cd"] = maxf(0.0, float(e.get("orb_cd", 0.0)) - delta)
 		e["touch_cd"] = maxf(0.0, float(e.get("touch_cd", 0.0)) - delta)
 		e["flash"] = maxf(0.0, float(e.get("flash", 0.0)) - delta)
 		var d: Dictionary = e["def"]
@@ -304,7 +325,7 @@ func _update_enemies(delta: float) -> void:
 					invuln = t_invuln
 					e["pos"] = (e["pos"] as Vector2) - to_p.normalized() * 40.0
 
-		# 触底回卷：评论区滚不到头；举报机触底 = 举报成功，+1 暴露
+		# 触底回卷：评论区滚不到头；举报机触底 = 举报成功，+暴露
 		if (e["pos"] as Vector2).y > vp.y + 40.0:
 			if str(d.get("behavior", "")) == "reporter":
 				exposure_gained += t_report_escape_exposure
@@ -357,29 +378,32 @@ func _spawn_enemy() -> void:
 		"id": chosen, "def": def,
 		"pos": Vector2(rng.randf_range(30.0, vp.x - 30.0), -40.0),
 		"hp": float(def["hp"]), "max_hp": float(def["hp"]),
-		"atk_cd": rng.randf_range(0.5, 2.0), "touch_cd": 0.0, "orb_cd": 0.0,
+		"atk_cd": rng.randf_range(0.5, 2.0), "touch_cd": 0.0,
 		"flash": 0.0, "phase": rng.randf_range(0.0, TAU),
 	})
 
-# --- 子弹 / 点赞 ---
+# --- 子弹 ---
 
 func _update_bullets(delta: float) -> void:
+	var vp := get_viewport_rect().size
 	var keep: Array = []
 	for b in bullets:
 		b["pos"] = (b["pos"] as Vector2) + (b["vel"] as Vector2) * delta
-		if (b["pos"] as Vector2).y < -20.0:
+		var bp: Vector2 = b["pos"]
+		if bp.y < -20.0 or bp.y > vp.y + 20.0 or bp.x < -20.0 or bp.x > vp.x + 20.0:
 			continue
 		var consumed := false
 		for e in enemies:
 			if float(e["hp"]) <= 0.0 or b["hit"].has(e):
 				continue
-			if (b["pos"] as Vector2).distance_to(e["pos"]) < float(e["def"]["radius"]) + 5.0:
-				_damage_enemy(e, int(b["dmg"]))
+			if bp.distance_to(e["pos"]) < float(e["def"]["radius"]) + 5.0:
 				b["hit"][e] = true
-				if int(b["pierce"]) <= 0:
+				_hit_enemy(b, e)
+				if int(b["pierce"]) > 0:
+					b["pierce"] = int(b["pierce"]) - 1
+				else:
 					consumed = true
 					break
-				b["pierce"] = int(b["pierce"]) - 1
 		if not consumed:
 			keep.append(b)
 	bullets = keep
@@ -387,38 +411,23 @@ func _update_bullets(delta: float) -> void:
 	var ekeep: Array = []
 	for b in enemy_bullets:
 		b["pos"] = (b["pos"] as Vector2) + (b["vel"] as Vector2) * delta
-		var vp := get_viewport_rect().size
-		if (b["pos"] as Vector2).y > vp.y + 20.0 or (b["pos"] as Vector2).y < -20.0 or (b["pos"] as Vector2).x < -20.0 or (b["pos"] as Vector2).x > vp.x + 20.0:
+		var bp2: Vector2 = b["pos"]
+		if bp2.y > vp.y + 20.0 or bp2.y < -20.0 or bp2.x < -20.0 or bp2.x > vp.x + 20.0:
 			continue
-		if invuln <= 0.0 and (b["pos"] as Vector2).distance_to(player["pos"]) < PLAYER_RADIUS + 5.0:
+		if invuln <= 0.0 and bp2.distance_to(player["pos"]) < PLAYER_RADIUS + 5.0:
 			player["hp"] = float(player["hp"]) - float(b["dmg"])
 			invuln = t_invuln
 			continue
 		ekeep.append(b)
 	enemy_bullets = ekeep
 
-func _pickup_radius_mult() -> float:
-	var m := 1.0
-	for s in Campaign.skill_defs():
-		var eff = s.get("effect", {})
-		if eff is Dictionary and eff.has("pickup_radius_mult"):
-			m *= float(eff["pickup_radius_mult"])
-	return m
-
-func _update_pickups(delta: float) -> void:
-	var magnet := t_pickup_radius * _pickup_radius_mult()
-	for p in pickups:
-		if bool(p["collected"]):
-			continue
-		var d: float = (p["pos"] as Vector2).distance_to(player["pos"])
-		if d < magnet or bool(p["pulling"]):
-			p["pulling"] = true
-			p["pos"] = (p["pos"] as Vector2).move_toward(player["pos"], 460.0 * delta)
-		if d < 18.0:
-			p["collected"] = true
-			likes += int(p["value"])
-			xp += int(p["value"])
-	pickups = pickups.filter(func(p): return not bool(p["collected"]))
+func _update_fx(delta: float) -> void:
+	for b in bursts:
+		b["life"] = float(b["life"]) - delta
+	bursts = bursts.filter(func(b): return float(b["life"]) > 0.0)
+	for c in chain_fx:
+		c["ttl"] = float(c["ttl"]) - delta
+	chain_fx = chain_fx.filter(func(c): return float(c["ttl"]) > 0.0)
 
 # --- 升级 ---
 
@@ -523,7 +532,7 @@ func _build_hud() -> void:
 	enemy_line.modulate = Color(0.8, 0.8, 0.8)
 	v.add_child(enemy_line)
 	var hint := Label.new()
-	hint.text = "A/D 或 ←/→ 左右移动，回复弹自动发射"
+	hint.text = "A/D 或 ←/→ 左右移动，回复弹自动瞄准最近的敌人"
 	hint.modulate = Color(0.6, 0.6, 0.6)
 	v.add_child(hint)
 
@@ -541,7 +550,7 @@ func _build_level_panel() -> void:
 	level_box.add_theme_constant_override("separation", 14)
 	panel.add_child(level_box)
 	var t := Label.new()
-	t.text = "升级！选择一项回复策略"
+	t.text = "升级！强化你的回复弹"
 	t.add_theme_font_size_override("font_size", 24)
 	level_box.add_child(t)
 
@@ -555,7 +564,7 @@ func _update_hud() -> void:
 	for id in upgrades:
 		var udef: Dictionary = upgrade_defs.get(id, {})
 		parts.append("%s Lv%d" % [str(udef.get("name", id)), int(upgrades[id])])
-	lbl_strategies.text = "回复策略：" + ("、".join(parts) if not parts.is_empty() else "回复弹 Lv0")
+	lbl_strategies.text = "回复弹强化：" + ("、".join(parts) if not parts.is_empty() else "无")
 
 func _draw() -> void:
 	var vp := get_viewport_rect().size
@@ -573,8 +582,6 @@ func _draw() -> void:
 	draw_rect(bar_rect, Color(1, 1, 1, 0.08))
 	draw_rect(bar_rect, Color(1, 1, 1, 0.18), false, 1.5)
 
-	for p in pickups:
-		draw_circle(p["pos"], 6.0, Color(1.0, 0.85, 0.2))
 	for b in bullets:
 		draw_circle(b["pos"], 4.0, Color(0.6, 1.0, 0.6))
 	for b in enemy_bullets:
@@ -598,14 +605,12 @@ func _draw() -> void:
 		if ratio < 1.0:
 			draw_rect(Rect2((e["pos"] as Vector2) + Vector2(-size.x / 2.0, -size.y / 2.0 - 7.0), Vector2(size.x * ratio, 3.0)), Color(0.2, 1.0, 0.3))
 
-	var eff := _upgrade_effects()
-	if int(eff["orbs"]) > 0:
-		for i in int(eff["orbs"]):
-			var ang := elapsed * 3.0 + TAU * i / float(int(eff["orbs"]))
-			draw_circle((player["pos"] as Vector2) + Vector2(cos(ang), sin(ang)) * ORBIT_RADIUS, ORB_RADIUS, Color(0.55, 0.85, 1.0))
+	for c in chain_fx:
+		var t := float(c["ttl"]) / 0.18
+		draw_line(c["a"], c["b"], Color(1.0, 0.95, 0.4, 0.9 * t), 2.5)
 	for b in bursts:
-		var t := float(b["life"]) / 0.35
-		draw_arc(b["pos"], float(b["radius"]) * (1.2 - 0.2 * t), 0, TAU, 40, Color(1, 0.6, 0.2, 0.8 * t), 3.0)
+		var bt := float(b["life"]) / 0.35
+		draw_arc(b["pos"], float(b["radius"]) * (1.2 - 0.2 * bt), 0, TAU, 40, Color(1, 0.6, 0.2, 0.8 * bt), 3.0)
 
 	# 玩家：向上的"回复"三角
 	var pp: Vector2 = player["pos"]

@@ -3,8 +3,7 @@
     "player": {
       "base_hp": 10.0,
       "move_speed": 420.0,
-      "invuln_time": 0.6,
-      "pickup_radius": 70.0
+      "invuln_time": 0.6
     },
     "attack": {
       "base_damage": 1,
