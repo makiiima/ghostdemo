@@ -431,8 +431,13 @@ func _build_struct_editor() -> Control:
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	v.add_child(scroll)
 
+	var page_margin := MarginContainer.new()
+	page_margin.add_theme_constant_override("margin_left", 16)
+	page_margin.add_theme_constant_override("margin_right", 24)
+	scroll.add_child(page_margin)
+
 	var inner := VBoxContainer.new()
-	scroll.add_child(inner)
+	page_margin.add_child(inner)
 
 	struct_box = VBoxContainer.new()
 	struct_box.add_theme_constant_override("separation", 4)
@@ -573,14 +578,27 @@ func _scalar_editor(value: Variant, container: Variant, key) -> Control:
 		sb.custom_minimum_size = Vector2(130, 0)
 		sb.value_changed.connect(func(v): container[key] = int(v) if as_int else v; _mark_struct_dirty())
 		return sb
-	# 字符串：自动换行 + 高度随内容自适应，长文案完整可见
+	# 字符串：自动换行 + 手动按换行行数撑高（scroll_fit_content_height 在容器嵌套下不可靠）
 	var te := TextEdit.new()
 	te.text = str(value)
 	te.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
 	te.scroll_fit_content_height = true
-	te.custom_minimum_size = Vector2(560, 0)
+	te.custom_minimum_size = Vector2(560, 38)
 	te.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	te.text_changed.connect(func(): container[key] = te.text; _mark_struct_dirty())
+	var refit := func():
+		var lines := 1
+		for i in te.get_line_count():
+			lines += int(te.call("get_line_wrap_count", i))
+		var h: float = maxf(38.0, lines * float(te.call("get_line_height")) + 10.0)
+		if absf(te.custom_minimum_size.y - h) > 1.0:
+			te.custom_minimum_size.y = h
+	te.text_changed.connect(func():
+		container[key] = te.text
+		_mark_struct_dirty()
+		refit.call()
+	)
+	te.resized.connect(refit)
+	refit.call_deferred()
 	return te
 
 func _delete_struct_node(container: Variant, key) -> void:
@@ -754,6 +772,7 @@ func _build_validator() -> Control:
 	v.add_child(btn)
 
 	counts_label = Label.new()
+	counts_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(counts_label)
 
 	validate_output = Label.new()
