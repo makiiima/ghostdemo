@@ -1,7 +1,7 @@
 extends Node
 ## 数据目录服务：加载 JSON、索引、校验。不负责存档。
 
-const TABLES := ["rounds", "cards", "targets", "compiler_rules", "enemies", "upgrades", "meta_skills", "settlement_rules", "endings", "combat_events", "tuning"]
+const TABLES := ["rounds", "cards", "targets", "compiler_rules", "enemies", "upgrades", "meta_skills", "endings", "combat_events", "tuning"]
 const PARAM_KEYS := ["accuracy", "professionalism", "rumor", "value"]
 
 var data: Dictionary = {}

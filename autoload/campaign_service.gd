@@ -6,9 +6,6 @@ const DRAFT_SLOTS := 6
 
 var state: Dictionary = {}
 
-func has_game() -> bool:
-	return not state.is_empty()
-
 func new_game(seed_value: int = -1) -> void:
 	state = {
 		"version": 1,
@@ -61,7 +58,7 @@ func rng_for(stream: String) -> RandomNumberGenerator:
 
 # --- 抽卡与草稿（按槽位惰性抽卡：前面卡写入的标签会影响后面卡的候选） ---
 
-func draw_choices() -> Dictionary:
+func draw_choices() -> void:
 	# 新草稿开始：清除上一轮残留，保证重玩同轮可重新战斗与结算
 	state["last_settlement"] = null
 	state["last_battle_result"] = null
@@ -81,7 +78,6 @@ func draw_choices() -> Dictionary:
 		"draw_count": 0,
 		"reroll_used": false,
 	}
-	return {}
 
 func current_draft() -> Dictionary:
 	return state.get("current_draft", {})

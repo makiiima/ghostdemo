@@ -7,11 +7,17 @@ func _ready() -> void:
 	var target := Campaign.target_def()
 	var stats: Dictionary = Campaign.state["stats"]
 
+	var wrap := MarginContainer.new()
+	wrap.set_anchors_preset(Control.PRESET_FULL_RECT)
+	wrap.add_theme_constant_override("margin_left", 40)
+	wrap.add_theme_constant_override("margin_right", 40)
+	wrap.add_theme_constant_override("margin_top", 24)
+	wrap.add_theme_constant_override("margin_bottom", 24)
+	add_child(wrap)
+
 	var v := VBoxContainer.new()
-	v.set_anchors_preset(Control.PRESET_FULL_RECT)
 	v.add_theme_constant_override("separation", 10)
-	add_child(v)
-	_add_margins(v)
+	wrap.add_child(v)
 
 	var header := Label.new()
 	header.text = "%s · %s（第%d/%d轮）  Seed:%d" % [
@@ -86,12 +92,6 @@ func _ready() -> void:
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_child(btn)
 	v.add_child(row)
-
-func _add_margins(v: VBoxContainer) -> void:
-	v.add_theme_constant_override("margin_left", 60)
-	v.add_theme_constant_override("margin_right", 60)
-	v.add_theme_constant_override("margin_top", 24)
-	v.add_theme_constant_override("margin_bottom", 24)
 
 func _on_start() -> void:
 	Campaign.draw_choices()

@@ -6,11 +6,11 @@ extends Control
 ##   Tab4 数据校验：随时运行 validate，查看各表行数
 ## 打开方式：主菜单 → 调试工具，或 GameFlow.goto("lab")
 
-const TABLE_FILES := ["rounds", "cards", "targets", "compiler_rules", "enemies", "upgrades", "meta_skills", "settlement_rules", "endings", "combat_events", "tuning"]
+const TABLE_FILES := ["rounds", "cards", "targets", "compiler_rules", "enemies", "upgrades", "meta_skills", "endings", "combat_events", "tuning"]
 const TABLE_NAMES := {
 	"rounds": "轮次", "cards": "视频卡", "targets": "目标群体", "compiler_rules": "编译规则",
 	"enemies": "敌人", "upgrades": "局内升级", "meta_skills": "永久技能",
-	"settlement_rules": "结算规则", "endings": "结局", "combat_events": "战斗事件", "tuning": "全局调参",
+	"endings": "结局", "combat_events": "战斗事件", "tuning": "全局调参",
 }
 
 var tabs: TabContainer
