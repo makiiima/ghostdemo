@@ -47,7 +47,7 @@ var struct_status: Label
 var counts_label: Label
 var validate_output: Label
 
-# 进入调试台切横屏，退出恢复竖屏（仅桌面端）
+# 进入调试台尝试切横屏；嵌入运行（编辑器内嵌窗口）改不动时回退竖屏基准，退出恢复竖屏
 var _prev_window_size := Vector2i(720, 1280)
 
 func _enter_tree() -> void:
@@ -56,9 +56,22 @@ func _enter_tree() -> void:
 	_prev_window_size = DisplayServer.window_get_size()
 	var win := get_window()
 	win.content_scale_size = Vector2i(1280, 720)
+	win.size = Vector2i(1280, 720)
 	DisplayServer.window_set_size(Vector2i(1280, 720))
+	_center_window()
+	_check_landscape_fallback.call_deferred()
+
+func _center_window() -> void:
 	var screen := DisplayServer.screen_get_usable_rect(DisplayServer.window_get_current_screen())
 	DisplayServer.window_set_position(screen.position + (screen.size - Vector2i(1280, 720)) / 2)
+
+func _check_landscape_fallback() -> void:
+	var win := get_window()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	# 窗口仍是竖形（如编辑器嵌入式运行）：放弃横屏基准，回退竖屏保证可用
+	if win.size.y > win.size.x:
+		win.content_scale_size = Vector2i(720, 1280)
 
 func _exit_tree() -> void:
 	if DisplayServer.get_name() == "headless":
