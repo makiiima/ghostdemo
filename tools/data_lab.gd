@@ -47,6 +47,25 @@ var struct_status: Label
 var counts_label: Label
 var validate_output: Label
 
+# 进入调试台切横屏，退出恢复竖屏（仅桌面端）
+var _prev_window_size := Vector2i(720, 1280)
+
+func _enter_tree() -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	_prev_window_size = DisplayServer.window_get_size()
+	var win := get_window()
+	win.content_scale_size = Vector2i(1280, 720)
+	DisplayServer.window_set_size(Vector2i(1280, 720))
+	var screen := DisplayServer.screen_get_usable_rect(DisplayServer.window_get_current_screen())
+	DisplayServer.window_set_position(screen.position + (screen.size - Vector2i(1280, 720)) / 2)
+
+func _exit_tree() -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	get_window().content_scale_size = Vector2i(720, 1280)
+	DisplayServer.window_set_size(_prev_window_size)
+
 func _ready() -> void:
 	var root := VBoxContainer.new()
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
