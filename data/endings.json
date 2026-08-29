@@ -1,0 +1,25 @@
+{
+  "endings": [
+    {
+      "ending_id": "ENDING_DOXXED",
+      "priority": 1,
+      "name": "被开盒围殴",
+      "condition": "exposure >= 15",
+      "text": "积累的暴露风险终于引爆：你的真实信息被挂上了墙，评论区变成了现实中的围剿。你关掉手机，账号停更。"
+    },
+    {
+      "ending_id": "ENDING_KOL",
+      "priority": 2,
+      "name": "成为二游 KOL",
+      "condition": "likes_total >= 120",
+      "text": "三期视频积累了足够的热度，你成了圈内小有名气的二游KOL。流量还在涨，争议也在涨——但至少现在，话题围绕着你转。"
+    },
+    {
+      "ending_id": "ENDING_MVP",
+      "priority": 99,
+      "name": "MVP 验证完成",
+      "condition": "always",
+      "text": "三期视频做完，账号不温不火地活着。双循环流程验证完毕：视频参数决定敌人构成，评论区战场兑现一切后果。"
+    }
+  ]
+}

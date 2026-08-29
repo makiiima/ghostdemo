@@ -1,0 +1,22 @@
+{
+  "targets": [
+    {
+      "target_id": "FACTION_A",
+      "name": "软脑网络",
+      "description": "二次元核心玩家聚集地，粉丝热衷逐帧找漏洞、要求设定自洽，查证与逻辑质疑密度极高。",
+      "comfort_zone": {
+        "accuracy": [55, 100],
+        "professionalism": [45, 80],
+        "rumor": [0, 35],
+        "value": [15, 55]
+      },
+      "base_weights": {
+        "casual_comment": 50,
+        "fact_checker": 15,
+        "nitpicker": 25,
+        "wall_of_text": 5,
+        "report_bot": 5
+      }
+    }
+  ]
+}

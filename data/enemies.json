@@ -1,0 +1,73 @@
+{
+  "enemies": [
+    {
+      "enemy_id": "casual_comment",
+      "name": "路人评论",
+      "hp": 2,
+      "speed": 90.0,
+      "damage": 1,
+      "radius": 10.0,
+      "behavior": "chase",
+      "like_value": 1,
+      "color": "#9aa0a6",
+      "desc": "缓慢直线下坠、左右轻摆，数量多但很脆。",
+      "trigger": "始终存在；内容平淡（造谣度<20）时更多。"
+    },
+    {
+      "enemy_id": "fact_checker",
+      "name": "查证党",
+      "hp": 4,
+      "speed": 70.0,
+      "damage": 1,
+      "radius": 11.0,
+      "behavior": "ranged",
+      "like_value": 2,
+      "color": "#4fc3f7",
+      "hold_y": 300.0,
+      "attack_interval": 2.0,
+      "projectile_speed": 260.0,
+      "desc": "下落一段距离后悬停，持续向你发射“证据”弹。",
+      "trigger": "准确度<40 时大量出现；准确度>70 或引用了来源时会减少。"
+    },
+    {
+      "enemy_id": "nitpicker",
+      "name": "杠精",
+      "hp": 1,
+      "speed": 150.0,
+      "damage": 1,
+      "radius": 7.0,
+      "behavior": "tracker",
+      "like_value": 1,
+      "color": "#ffb74d",
+      "desc": "小型高速体，直接追踪你，一碰就咬。",
+      "trigger": "专业度<35 时成群出现；人身攻击标签会招来更多；数据表格标签会减少。"
+    },
+    {
+      "enemy_id": "wall_of_text",
+      "name": "小作文墙",
+      "hp": 18,
+      "speed": 45.0,
+      "damage": 2,
+      "radius": 17.0,
+      "behavior": "chase",
+      "like_value": 4,
+      "color": "#ba68c8",
+      "desc": "巨大的高血量气泡，缓慢下压，撞击伤害 2。",
+      "trigger": "上价值>70 或分裂阵营标签会引来。"
+    },
+    {
+      "enemy_id": "report_bot",
+      "name": "举报机",
+      "hp": 3,
+      "speed": 110.0,
+      "damage": 0,
+      "radius": 10.0,
+      "behavior": "reporter",
+      "like_value": 2,
+      "color": "#e57373",
+      "exposure_per_hit": 2.0,
+      "desc": "贴着你的横向位置下压，接触 +2 暴露；漏到触底再 +1 暴露。",
+      "trigger": "造谣度>60 或未证实说法标签时大量出现。"
+    }
+  ]
+}

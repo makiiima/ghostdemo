@@ -1,0 +1,40 @@
+{
+  "meta_skills": [
+    {
+      "skill_id": "skill_sharp_eye",
+      "name": "数据直觉",
+      "desc": "制作视频时显示参数的精确变化数值",
+      "effect": "exact_numbers"
+    },
+    {
+      "skill_id": "skill_thick_skin",
+      "name": "抗压训练",
+      "desc": "评论战生命上限+25%",
+      "effect": { "max_hp_mult": 1.25 }
+    },
+    {
+      "skill_id": "skill_rapid_reply",
+      "name": "快速回评",
+      "desc": "评论战所有回复伤害+25%（向上取整）",
+      "effect": { "damage_mult": 1.25 }
+    },
+    {
+      "skill_id": "skill_source_habit",
+      "name": "查证习惯",
+      "desc": "每轮制作时可重抽当前卡牌一次",
+      "effect": "reroll"
+    },
+    {
+      "skill_id": "skill_cool_head",
+      "name": "冷处理",
+      "desc": "结算时暴露风险降低20%",
+      "effect": { "exposure_mult": 0.8 }
+    },
+    {
+      "skill_id": "skill_like_magnet",
+      "name": "热度嗅觉",
+      "desc": "拾取点赞的范围+50%",
+      "effect": { "pickup_radius_mult": 1.5 }
+    }
+  ]
+}

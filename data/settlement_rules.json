@@ -1,0 +1,29 @@
+{
+  "settlement_rules": [
+    {
+      "rule_id": "fame_from_likes",
+      "priority": 1,
+      "formula": "fame += likes * reward_multiplier"
+    },
+    {
+      "rule_id": "credibility_from_accuracy",
+      "priority": 1,
+      "formula": "credibility += round((accuracy - 50) / 8)"
+    },
+    {
+      "rule_id": "controversy_from_rumor",
+      "priority": 1,
+      "formula": "controversy += round((rumor - 50) / 8)"
+    },
+    {
+      "rule_id": "exposure_from_battle",
+      "priority": 1,
+      "formula": "exposure += ceil(exposure_gained * exposure_mult)"
+    },
+    {
+      "rule_id": "failed_penalty",
+      "priority": 0,
+      "formula": "failed: fame * 0.5, exposure += 3"
+    }
+  ]
+}

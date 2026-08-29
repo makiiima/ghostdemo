@@ -1,0 +1,37 @@
+{
+  "upgrades": [
+    {
+      "upgrade_id": "reply_direct",
+      "name": "正面回复",
+      "desc": "稳定单体伤害",
+      "max_level": 3,
+      "levels": [
+        { "level": 1, "desc": "回复弹伤害+1", "effects": { "damage_add": 1 } },
+        { "level": 2, "desc": "伤害+1，射速提升", "effects": { "damage_add": 1, "interval_mult": 0.85 } },
+        { "level": 3, "desc": "伤害+1，子弹可穿透1个目标", "effects": { "damage_add": 1, "pierce": 1 } }
+      ]
+    },
+    {
+      "upgrade_id": "meme_burst",
+      "name": "梗图扩散",
+      "desc": "周期性范围爆发",
+      "max_level": 3,
+      "levels": [
+        { "level": 1, "desc": "周期性释放梗图冲击波", "effects": { "burst_cd": 3.6, "burst_radius": 130.0, "burst_dmg": 3 } },
+        { "level": 2, "desc": "范围与伤害提升", "effects": { "burst_cd": 3.2, "burst_radius": 160.0, "burst_dmg": 5 } },
+        { "level": 3, "desc": "范围伤害进一步提升", "effects": { "burst_cd": 2.8, "burst_radius": 200.0, "burst_dmg": 7 } }
+      ]
+    },
+    {
+      "upgrade_id": "citation_orbit",
+      "name": "引用护环",
+      "desc": "环绕护体，克制查证党",
+      "max_level": 3,
+      "levels": [
+        { "level": 1, "desc": "1枚引用环绕，接触伤害2", "effects": { "orbs": 1, "orb_dmg": 2 } },
+        { "level": 2, "desc": "2枚引用环绕，伤害提升", "effects": { "orbs": 2, "orb_dmg": 3 } },
+        { "level": 3, "desc": "3枚引用环绕，伤害进一步提升", "effects": { "orbs": 3, "orb_dmg": 4 } }
+      ]
+    }
+  ]
+}

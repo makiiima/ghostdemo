@@ -1,0 +1,171 @@
+extends Node
+## 数据目录服务：加载 JSON、索引、校验。不负责存档。
+
+const TABLES := ["rounds", "cards", "targets", "compiler_rules", "enemies", "upgrades", "meta_skills", "settlement_rules", "endings"]
+const PARAM_KEYS := ["accuracy", "professionalism", "rumor", "value"]
+
+var data: Dictionary = {}
+
+func _ready() -> void:
+	load_all()
+	for e in validate():
+		push_warning("DataCatalog 校验: " + str(e))
+
+func load_all() -> void:
+	data.clear()
+	for t in TABLES:
+		var path := "res://data/%s.json" % t
+		var f := FileAccess.open(path, FileAccess.READ)
+		if f == null:
+			push_error("DataCatalog: 无法打开 %s" % path)
+			continue
+		var parsed: Variant = JSON.parse_string(f.get_as_text())
+		if parsed is Dictionary:
+			data[t] = parsed
+		else:
+			push_error("DataCatalog: JSON 解析失败 %s" % path)
+
+func get_table(table: String) -> Array:
+	return data.get(table, {}).get(table, [])
+
+func get_dict(table: String) -> Dictionary:
+	return data.get(table, {})
+
+func get_by_id(table: String, id_field: String, id_value: String) -> Dictionary:
+	for row in get_table(table):
+		if str(row.get(id_field, "")) == id_value:
+			return row
+	return {}
+
+func validate() -> Array:
+	var errors: Array = []
+	for t in TABLES:
+		if not data.has(t):
+			errors.append("缺少数据表: %s" % t)
+	if not errors.is_empty():
+		return errors
+
+	var rounds: Array = data["rounds"]["rounds"]
+	var cards: Array = data["cards"]["cards"]
+	var targets: Array = data["targets"]["targets"]
+	var enemies: Array = data["enemies"]["enemies"]
+	var upgrades: Array = data["upgrades"]["upgrades"]
+	var skills: Array = data["meta_skills"]["meta_skills"]
+	var endings: Array = data["endings"]["endings"]
+	var rules: Dictionary = data["compiler_rules"]
+
+	var target_ids := _check_unique(errors, targets, "target_id", "targets")
+	var enemy_ids := _check_unique(errors, enemies, "enemy_id", "enemies")
+	_check_unique(errors, rounds, "round_id", "rounds")
+	_check_unique(errors, cards, "card_id", "cards")
+	_check_unique(errors, upgrades, "upgrade_id", "upgrades")
+	_check_unique(errors, skills, "skill_id", "meta_skills")
+	_check_unique(errors, endings, "ending_id", "endings")
+
+	var tags: Dictionary = rules.get("tags", {})
+
+	var expected_index := 1
+	for r in rounds:
+		var rid := str(r.get("round_id", ""))
+		if int(r.get("round_index", -1)) != expected_index:
+			errors.append("%s: round_index 应为 %d" % [rid, expected_index])
+		expected_index += 1
+		if not target_ids.has(str(r.get("target_id", ""))):
+			errors.append("%s: 目标群体引用缺失 %s" % [rid, str(r.get("target_id", ""))])
+		if float(r.get("combat_duration", 0)) <= 0:
+			errors.append("%s: combat_duration 必须为正" % rid)
+
+	var known_behaviors := ["chase", "ranged", "reporter", "tracker"]
+	for e in enemies:
+		var eid := str(e.get("enemy_id", ""))
+		if int(e.get("hp", 0)) <= 0:
+			errors.append("%s: hp 必须为正" % eid)
+		if float(e.get("speed", 0)) <= 0:
+			errors.append("%s: speed 必须为正" % eid)
+		if not known_behaviors.has(str(e.get("behavior", ""))):
+			errors.append("%s: 未知 behavior %s" % [eid, str(e.get("behavior", ""))])
+
+	for rule in rules.get("param_rules", []):
+		var prid := str(rule.get("rule_id", ""))
+		if not PARAM_KEYS.has(str(rule.get("param", ""))):
+			errors.append("%s: 未知参数 %s" % [prid, str(rule.get("param", ""))])
+		if str(rule.get("op", "")) != "below" and str(rule.get("op", "")) != "above":
+			errors.append("%s: op 必须为 below/above" % prid)
+		if not enemy_ids.has(str(rule.get("enemy", ""))):
+			errors.append("%s: 敌人引用缺失 %s" % [prid, str(rule.get("enemy", ""))])
+
+	for rule in rules.get("tag_rules", []):
+		var trid := str(rule.get("rule_id", ""))
+		if not tags.has(str(rule.get("tag", ""))):
+			errors.append("%s: 未知标签 %s" % [trid, str(rule.get("tag", ""))])
+		if not enemy_ids.has(str(rule.get("enemy", ""))):
+			errors.append("%s: 敌人引用缺失 %s" % [trid, str(rule.get("enemy", ""))])
+
+	for c in cards:
+		var cid := str(c.get("card_id", ""))
+		if not ["target", "story", "mechanic"].has(str(c.get("card_type", ""))):
+			errors.append("%s: 未知 card_type %s" % [cid, str(c.get("card_type", ""))])
+		if str(c.get("card_type", "")) == "target" and not target_ids.has(str(c.get("target_id", ""))):
+			errors.append("%s: target_id 引用缺失" % cid)
+		var opts: Array = c.get("options", [])
+		if opts.size() < 2:
+			errors.append("%s: 选项不足 2 个" % cid)
+		for opt in opts:
+			var oid := str(opt.get("option_id", ""))
+			var nonzero := 0
+			var deltas: Dictionary = opt.get("deltas", {})
+			for k in deltas:
+				if not PARAM_KEYS.has(k):
+					errors.append("%s/%s: 未知参数 %s" % [cid, oid, k])
+				var dv := int(deltas[k])
+				if absi(dv) > 100:
+					errors.append("%s/%s: 参数变化越界 %s=%d" % [cid, oid, k, dv])
+				if dv != 0:
+					nonzero += 1
+			if nonzero < 2:
+				errors.append("%s/%s: 有效参数变化不足 2 项" % [cid, oid])
+			if not tags.has(str(opt.get("tag", ""))):
+				errors.append("%s/%s: 未知标签 %s" % [cid, oid, str(opt.get("tag", ""))])
+
+	for u in upgrades:
+		var uid := str(u.get("upgrade_id", ""))
+		var levels: Array = u.get("levels", [])
+		if levels.size() != int(u.get("max_level", 0)):
+			errors.append("%s: levels 数量与 max_level 不符" % uid)
+		var ln := 1
+		for l in levels:
+			if int(l.get("level", -1)) != ln:
+				errors.append("%s: level 编号应为 %d" % [uid, ln])
+			ln += 1
+
+	if skills.size() < 3:
+		errors.append("meta_skills 不足 3 个，偶数轮成长无法三选一")
+
+	var has_always := false
+	var priorities := {}
+	for e in endings:
+		var eid2 := str(e.get("ending_id", ""))
+		var p := int(e.get("priority", 99))
+		if priorities.has(p):
+			errors.append("%s: 结局优先级重复 %d" % [eid2, p])
+		priorities[p] = true
+		if str(e.get("condition", "")) == "always":
+			has_always = true
+	if not has_always:
+		errors.append("endings 缺少 always 兜底结局")
+
+	return errors
+
+func _check_unique(errors: Array, rows: Array, id_field: String, table: String) -> Array:
+	var seen := {}
+	var ids: Array = []
+	for row in rows:
+		var id := str(row.get(id_field, ""))
+		if id == "":
+			errors.append("%s: 存在空 %s" % [table, id_field])
+		elif seen.has(id):
+			errors.append("%s: %s 重复 %s" % [table, id_field, id])
+		else:
+			seen[id] = true
+			ids.append(id)
+	return ids

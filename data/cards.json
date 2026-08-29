@@ -1,0 +1,306 @@
+{
+  "cards": [
+    {
+      "card_id": "card_t01",
+      "card_type": "target",
+      "target_id": "FACTION_A",
+      "title": "周年PV逐帧考据",
+      "options": [
+        {
+          "option_id": "t01_a",
+          "text": "逐帧标注演出细节并对比旧PV",
+          "deltas": { "accuracy": 12, "professionalism": 10, "rumor": -6, "value": -4 },
+          "tag": "cited_source",
+          "hint": "查证党无话可说，但话题偏平"
+        },
+        {
+          "option_id": "t01_b",
+          "text": "断章取义：官方根本不重视老角色",
+          "deltas": { "accuracy": -12, "rumor": 14, "value": 10 },
+          "tag": "clickbait",
+          "hint": "争议起飞，查证党闻讯赶来"
+        }
+      ]
+    },
+    {
+      "card_id": "card_t02",
+      "card_type": "target",
+      "target_id": "FACTION_A",
+      "title": "抽卡概率实测",
+      "options": [
+        {
+          "option_id": "t02_a",
+          "text": "记录200抽的真实概率并出表",
+          "deltas": { "accuracy": 10, "professionalism": 14, "rumor": -4 },
+          "tag": "data_table",
+          "hint": "数据扎实，路人觉得无聊"
+        },
+        {
+          "option_id": "t02_b",
+          "text": "玄学抽卡：凌晨三点出货秘籍",
+          "deltas": { "accuracy": -14, "rumor": 10, "professionalism": -4 },
+          "tag": "unverified_claim",
+          "hint": "娱乐性强，但会被抓漏洞"
+        }
+      ]
+    },
+    {
+      "card_id": "card_t03",
+      "card_type": "target",
+      "target_id": "FACTION_A",
+      "title": "剧情自洽性分析",
+      "options": [
+        {
+          "option_id": "t03_a",
+          "text": "梳理三章剧情的逻辑链条",
+          "deltas": { "accuracy": 8, "professionalism": 12, "rumor": -2 },
+          "tag": "cited_source",
+          "hint": "核心受众认可，热度一般"
+        },
+        {
+          "option_id": "t03_b",
+          "text": "吐槽主角洗白生硬到脚趾抠地",
+          "deltas": { "accuracy": -6, "rumor": 8, "value": 8 },
+          "tag": "personal_attack",
+          "hint": "情绪共鸣强，杠精也强"
+        }
+      ]
+    },
+    {
+      "card_id": "card_t04",
+      "card_type": "target",
+      "target_id": "FACTION_A",
+      "title": "新角色强度测评",
+      "options": [
+        {
+          "option_id": "t04_a",
+          "text": "满级实测数据全表公开",
+          "deltas": { "accuracy": 10, "professionalism": 8, "rumor": -6 },
+          "tag": "data_table",
+          "hint": "硬核内容，杠精难以抬杠"
+        },
+        {
+          "option_id": "t04_b",
+          "text": "感觉党锐评：这角色就是哈皮",
+          "deltas": { "accuracy": -10, "value": 12, "rumor": 6 },
+          "tag": "personal_attack",
+          "hint": "立场鲜明，粉黑大战"
+        }
+      ]
+    },
+    {
+      "card_id": "card_t05",
+      "card_type": "target",
+      "target_id": "FACTION_A",
+      "title": "制作组动向追踪",
+      "options": [
+        {
+          "option_id": "t05_a",
+          "text": "搬运官方访谈并逐条求证",
+          "deltas": { "accuracy": 12, "professionalism": 6, "rumor": -4 },
+          "tag": "cited_source",
+          "hint": "可信度上升，话题偏稳"
+        },
+        {
+          "option_id": "t05_b",
+          "text": "匿名爆料：听说内部已经乱了",
+          "deltas": { "rumor": 16, "value": 8, "accuracy": -6 },
+          "tag": "anon_leak",
+          "hint": "流量爆炸，人人来验真假"
+        }
+      ]
+    },
+    {
+      "card_id": "card_t06",
+      "card_type": "target",
+      "target_id": "FACTION_A",
+      "title": "厂商运营横向对比",
+      "options": [
+        {
+          "option_id": "t06_a",
+          "text": "三家长线运营数据横向对比",
+          "deltas": { "accuracy": 8, "professionalism": 10, "value": 6 },
+          "tag": "comparison",
+          "hint": "论述扎实，各方都有话说"
+        },
+        {
+          "option_id": "t06_b",
+          "text": "集中开炮：最烂的那家出来挨打",
+          "deltas": { "rumor": 12, "value": 14, "accuracy": -8 },
+          "tag": "personal_attack",
+          "hint": "阵营凝聚，对线升级"
+        }
+      ]
+    },
+    {
+      "card_id": "card_t07",
+      "card_type": "target",
+      "target_id": "FACTION_A",
+      "title": "二创内容方向",
+      "options": [
+        {
+          "option_id": "t07_a",
+          "text": "认真还原人设的同人短剧",
+          "deltas": { "accuracy": 6, "professionalism": 6, "rumor": -4 },
+          "tag": "fan_service",
+          "hint": "粉丝满意，路人围观点赞"
+        },
+        {
+          "option_id": "t07_b",
+          "text": "拉踩向二创：A角色吊打B角色",
+          "deltas": { "rumor": 12, "value": 10, "accuracy": -4 },
+          "tag": "split_faction",
+          "hint": "两派开战，小作文横飞"
+        }
+      ]
+    },
+    {
+      "card_id": "card_t08",
+      "card_type": "target",
+      "target_id": "FACTION_A",
+      "title": "内容形式实验",
+      "options": [
+        {
+          "option_id": "t08_a",
+          "text": "精修长视频，逐段打磨",
+          "deltas": { "accuracy": 8, "professionalism": 14, "rumor": -8 },
+          "tag": "cited_source",
+          "hint": "质量口碑上升，热度下滑"
+        },
+        {
+          "option_id": "t08_b",
+          "text": "碎片切片怼量，一天三更",
+          "deltas": { "rumor": 8, "accuracy": -6, "value": 6 },
+          "tag": "clickbait",
+          "hint": "曝光量大了，但容易被挑错"
+        }
+      ]
+    },
+    {
+      "card_id": "card_s01",
+      "card_type": "story",
+      "title": "官号点赞了你的视频",
+      "options": [
+        {
+          "option_id": "s01_a",
+          "text": "趁热打铁做续集蹭官方流量",
+          "deltas": { "accuracy": 6, "rumor": 6, "value": 4 },
+          "tag": "hot_topic",
+          "hint": "热度延续，也有点浮躁"
+        },
+        {
+          "option_id": "s01_b",
+          "text": "装作没看见，保持独立人设",
+          "deltas": { "professionalism": 8, "value": -4, "accuracy": 4 },
+          "tag": "cited_source",
+          "hint": "口碑稳，但错过一波热度"
+        }
+      ]
+    },
+    {
+      "card_id": "card_s02",
+      "card_type": "story",
+      "title": "老粉丝的私信",
+      "options": [
+        {
+          "option_id": "s02_a",
+          "text": "答应老粉，少做争议内容",
+          "deltas": { "rumor": -10, "accuracy": 6, "professionalism": 4 },
+          "tag": "fan_service",
+          "hint": "老粉欣慰，路人觉得无趣"
+        },
+        {
+          "option_id": "s02_b",
+          "text": "流量面前没有老粉",
+          "deltas": { "rumor": 10, "value": 10, "accuracy": -6 },
+          "tag": "personal_attack",
+          "hint": "立场激化，老粉寒心"
+        }
+      ]
+    },
+    {
+      "card_id": "card_s03",
+      "card_type": "story",
+      "title": "平台热点：二游抄袭风波",
+      "options": [
+        {
+          "option_id": "s03_a",
+          "text": "整理完整时间线后理性发声",
+          "deltas": { "accuracy": 12, "value": 8, "rumor": -4 },
+          "tag": "cited_source",
+          "hint": "信誉积累，热点也有份"
+        },
+        {
+          "option_id": "s03_b",
+          "text": "直接下场带节奏站队",
+          "deltas": { "rumor": 16, "value": 10, "accuracy": -8 },
+          "tag": "split_faction",
+          "hint": "热度极高，阵营撕裂"
+        }
+      ]
+    },
+    {
+      "card_id": "card_m01",
+      "card_type": "mechanic",
+      "title": "创作者激励计划",
+      "options": [
+        {
+          "option_id": "m01_a",
+          "text": "加入计划，按流量吃饭",
+          "deltas": { "rumor": 8, "value": 6, "accuracy": -4 },
+          "tag": "collab",
+          "hint": "收入稳定，但开始追热点"
+        },
+        {
+          "option_id": "m01_b",
+          "text": "拒绝商业化，保住独立性",
+          "deltas": { "professionalism": 8, "accuracy": 6, "value": -6 },
+          "tag": "cited_source",
+          "hint": "口碑干净，收益平平"
+        }
+      ]
+    },
+    {
+      "card_id": "card_m02",
+      "card_type": "mechanic",
+      "title": "评论区管理策略",
+      "options": [
+        {
+          "option_id": "m02_a",
+          "text": "置顶高质量长评引导讨论",
+          "deltas": { "accuracy": 6, "professionalism": 6, "rumor": -4 },
+          "tag": "cited_source",
+          "hint": "讨论氛围变好"
+        },
+        {
+          "option_id": "m02_b",
+          "text": "先拉黑再说，眼不见心不烦",
+          "deltas": { "rumor": 6, "value": 8, "accuracy": -4 },
+          "tag": "personal_attack",
+          "hint": "杠精会记住的"
+        }
+      ]
+    },
+    {
+      "card_id": "card_m03",
+      "card_type": "mechanic",
+      "title": "更新节奏规划",
+      "options": [
+        {
+          "option_id": "m03_a",
+          "text": "固定周更，立个更新时间表",
+          "deltas": { "professionalism": 10, "accuracy": 4, "rumor": -4 },
+          "tag": "schedule",
+          "hint": "观众预期稳定"
+        },
+        {
+          "option_id": "m03_b",
+          "text": "随缘更新，灵感来了就爆更",
+          "deltas": { "rumor": 8, "value": 6, "professionalism": -4 },
+          "tag": "hot_topic",
+          "hint": "爆发力强，稳定性差"
+        }
+      ]
+    }
+  ]
+}

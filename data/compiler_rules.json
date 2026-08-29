@@ -1,0 +1,166 @@
+{
+  "tags": {
+    "cited_source": "引用来源",
+    "personal_attack": "人身攻击",
+    "split_faction": "分裂阵营",
+    "fan_service": "粉丝服务",
+    "unverified_claim": "未证实说法",
+    "clickbait": "标题党",
+    "data_table": "数据表格",
+    "anon_leak": "匿名爆料",
+    "comparison": "横向对比",
+    "hot_topic": "蹭热点",
+    "collab": "商务合作",
+    "schedule": "更新计划"
+  },
+  "param_help": [
+    {
+      "param": "accuracy",
+      "name": "准确度",
+      "low": "被查证，信誉下降，招来大量查证党",
+      "high": "提高信誉，克制查证党",
+      "over": "内容平直，流量下降"
+    },
+    {
+      "param": "professionalism",
+      "name": "专业度",
+      "low": "被挑错，招来成群杠精",
+      "high": "论证强，说服核心受众",
+      "over": "门槛高，普通观众离场"
+    },
+    {
+      "param": "rumor",
+      "name": "造谣度",
+      "low": "话题刺激不足，路人评论为主",
+      "high": "争议与敌人密度上升，收益倍率上升",
+      "over": "举报机增多，暴露风险大涨"
+    },
+    {
+      "param": "value",
+      "name": "上价值",
+      "low": "缺乏立场号召",
+      "high": "阵营凝聚与转发",
+      "over": "立场反噬，引来小作文墙"
+    }
+  ],
+  "param_rules": [
+    {
+      "rule_id": "low_accuracy_fact_checker",
+      "priority": 10,
+      "param": "accuracy",
+      "op": "below",
+      "threshold": 40,
+      "enemy": "fact_checker",
+      "weight_add": 30,
+      "cause": "准确度低于40：查证党闻讯而来"
+    },
+    {
+      "rule_id": "high_accuracy_suppress",
+      "priority": 10,
+      "param": "accuracy",
+      "op": "above",
+      "threshold": 70,
+      "enemy": "fact_checker",
+      "weight_add": -20,
+      "cause": "高准确度让查证党无话可说"
+    },
+    {
+      "rule_id": "low_pro_nitpicker",
+      "priority": 10,
+      "param": "professionalism",
+      "op": "below",
+      "threshold": 35,
+      "enemy": "nitpicker",
+      "weight_add": 25,
+      "cause": "专业度不足：杠精成群出现"
+    },
+    {
+      "rule_id": "high_rumor_report_bot",
+      "priority": 10,
+      "param": "rumor",
+      "op": "above",
+      "threshold": 60,
+      "enemy": "report_bot",
+      "weight_add": 40,
+      "cause": "造谣度过高：举报机器人增多"
+    },
+    {
+      "rule_id": "high_value_wall_of_text",
+      "priority": 10,
+      "param": "value",
+      "op": "above",
+      "threshold": 70,
+      "enemy": "wall_of_text",
+      "weight_add": 25,
+      "cause": "上价值过高：小作文党出动对线"
+    },
+    {
+      "rule_id": "bland_casual",
+      "priority": 20,
+      "param": "rumor",
+      "op": "below",
+      "threshold": 20,
+      "enemy": "casual_comment",
+      "weight_add": 20,
+      "cause": "话题过于平淡：路人评论为主"
+    }
+  ],
+  "tag_rules": [
+    {
+      "rule_id": "tag_cited_source",
+      "priority": 10,
+      "tag": "cited_source",
+      "enemy": "fact_checker",
+      "weight_add": -15,
+      "cause": "引用了来源：查证党难以发挥"
+    },
+    {
+      "rule_id": "tag_personal_attack",
+      "priority": 10,
+      "tag": "personal_attack",
+      "enemy": "nitpicker",
+      "weight_add": 30,
+      "cause": "人身攻击：引来了专职抬杠的人"
+    },
+    {
+      "rule_id": "tag_unverified_claim",
+      "priority": 10,
+      "tag": "unverified_claim",
+      "enemy": "report_bot",
+      "weight_add": 25,
+      "cause": "未证实的说法：举报机聚集"
+    },
+    {
+      "rule_id": "tag_split_faction",
+      "priority": 10,
+      "tag": "split_faction",
+      "enemy": "wall_of_text",
+      "weight_add": 20,
+      "cause": "分裂阵营：双方写小作文对线"
+    },
+    {
+      "rule_id": "tag_fan_service",
+      "priority": 10,
+      "tag": "fan_service",
+      "enemy": "casual_comment",
+      "weight_add": 15,
+      "cause": "粉丝向内容：路人涌入围观"
+    },
+    {
+      "rule_id": "tag_anon_leak",
+      "priority": 10,
+      "tag": "anon_leak",
+      "enemy": "fact_checker",
+      "weight_add": 20,
+      "cause": "匿名爆料：人人都要来验证真假"
+    },
+    {
+      "rule_id": "tag_data_table",
+      "priority": 10,
+      "tag": "data_table",
+      "enemy": "nitpicker",
+      "weight_add": -15,
+      "cause": "摆出数据表格：杠精难以抬杠"
+    }
+  ]
+}
