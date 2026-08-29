@@ -573,11 +573,15 @@ func _scalar_editor(value: Variant, container: Variant, key) -> Control:
 		sb.custom_minimum_size = Vector2(130, 0)
 		sb.value_changed.connect(func(v): container[key] = int(v) if as_int else v; _mark_struct_dirty())
 		return sb
-	var le := LineEdit.new()
-	le.text = str(value)
-	le.custom_minimum_size = Vector2(300, 0)
-	le.text_changed.connect(func(s): container[key] = s; _mark_struct_dirty())
-	return le
+	# 字符串：自动换行 + 高度随内容自适应，长文案完整可见
+	var te := TextEdit.new()
+	te.text = str(value)
+	te.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
+	te.scroll_fit_content_height = true
+	te.custom_minimum_size = Vector2(560, 0)
+	te.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	te.text_changed.connect(func(): container[key] = te.text; _mark_struct_dirty())
+	return te
 
 func _delete_struct_node(container: Variant, key) -> void:
 	if container is Dictionary:
