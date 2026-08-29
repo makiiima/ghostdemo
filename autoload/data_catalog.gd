@@ -26,7 +26,8 @@ func load_all() -> void:
 			push_error("DataCatalog: JSON 解析失败 %s" % path)
 
 func get_table(table: String) -> Array:
-	return data.get(table, {}).get(table, [])
+	var v: Variant = data.get(table, {}).get(table, [])
+	return v if v is Array else []
 
 func get_dict(table: String) -> Dictionary:
 	return data.get(table, {})

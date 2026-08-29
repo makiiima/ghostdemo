@@ -1,8 +1,9 @@
 extends Control
 ## 数据调试台（Implementation.md §6 调试工具）：
 ##   Tab1 参数实验台：滑杆 + 标签 + 暴露/Seed → 实时跑发布编译器，看权重/风险/倍率/轨迹/哈希
-##   Tab2 数据表编辑：直接编辑 data/*.json 并写回（保存前语法检查，自动 .bak 备份，保存后全表校验）
-##   Tab3 数据校验：随时运行 validate，查看各表行数
+##   Tab2 结构化编辑：树状 JSON 编辑器（字段级控件、增删节点、键重命名、数组排序）
+##   Tab3 JSON 源码：直接编辑 data/*.json 文本并写回
+##   Tab4 数据校验：随时运行 validate，查看各表行数
 ## 打开方式：主菜单 → 调试工具，或 GameFlow.goto("lab")
 
 const TABLE_FILES := ["rounds", "cards", "targets", "compiler_rules", "enemies", "upgrades", "meta_skills", "settlement_rules", "endings", "tuning"]
@@ -31,12 +32,16 @@ var hash_label: Label
 var cause_label: Label
 var compare_box: VBoxContainer
 
-# Tab2 编辑器
+# Tab2/Tab3 编辑器（共享表选择）
 var table_option: OptionButton
+var table_option_s: OptionButton
 var code_edit: CodeEdit
 var editor_status: Label
+var struct_data: Variant = null
+var struct_box: VBoxContainer
+var struct_status: Label
 
-# Tab3 校验
+# Tab4 校验
 var counts_label: Label
 var validate_output: Label
 
@@ -45,37 +50,11 @@ func _ready() -> void:
 	tabs.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(tabs)
 	_add_tab(_build_lab(), "参数实验台")
-	_add_tab(_build_editor(), "数据表编辑")
+	_add_tab(_build_struct_editor(), "结构化编辑")
+	_add_tab(_build_raw_editor(), "JSON 源码")
 	_add_tab(_build_validator(), "数据校验")
 	if OS.get_cmdline_user_args().has("--selftest"):
 		_selftest.call_deferred()
-
-func _selftest() -> void:
-	var failures := 0
-	_recompile()
-	if enemy_bars_box.get_child_count() == 0:
-		printerr("SELFTEST FAIL: 实验台无权重输出")
-		failures += 1
-	_compare_vectors()
-	if compare_box.get_child_count() != 3:
-		printerr("SELFTEST FAIL: 向量对比未输出3组")
-		failures += 1
-	for i in TABLE_FILES.size():
-		table_option.select(i)
-		_load_table_text()
-		if JSON.parse_string(code_edit.text) == null:
-			printerr("SELFTEST FAIL: %s JSON 解析失败" % TABLE_FILES[i])
-			failures += 1
-	_run_validate()
-	if validate_output.text != "DATA OK":
-		printerr("SELFTEST FAIL: 全表校验未通过")
-		failures += 1
-	if failures == 0:
-		print("LAB SELFTEST PASSED")
-		get_tree().quit(0)
-	else:
-		printerr("LAB SELFTEST FAILED: %d" % failures)
-		get_tree().quit(1)
 
 func _add_tab(child: Control, title: String) -> void:
 	child.name = title
@@ -329,9 +308,321 @@ func _rebuild_tags() -> void:
 		tag_checks[str(tag_id)] = cb
 		tag_flow.add_child(cb)
 
-# ---------------- Tab2 数据表编辑 ----------------
+# ---------------- 表选择与文件读写（两页编辑器共享） ----------------
 
-func _build_editor() -> Control:
+func _selected_table() -> String:
+	var idx := clampi(table_option_s.selected, 0, TABLE_FILES.size() - 1)
+	return TABLE_FILES[idx]
+
+func _select_table(t: String) -> void:
+	var idx := TABLE_FILES.find(t)
+	table_option.select(idx)
+	table_option_s.select(idx)
+	_load_table_text()
+	_load_structured()
+
+func _read_table_text(t: String) -> String:
+	var f := FileAccess.open("res://data/%s.json" % t, FileAccess.READ)
+	if f == null:
+		return ""
+	return f.get_as_text()
+
+func _write_table(t: String, parsed: Variant, status: Label) -> void:
+	var path := "res://data/%s.json" % t
+	if FileAccess.file_exists(path):
+		var old := FileAccess.open(path, FileAccess.READ)
+		var bak := FileAccess.open(path + ".bak", FileAccess.WRITE)
+		bak.store_string(old.get_as_text())
+		bak.close()
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	if f == null:
+		status.text = "保存失败：无法写入（环境只读？）"
+		status.modulate = Color(1, 0.5, 0.5)
+		return
+	f.store_string(JSON.stringify(parsed, "  ") + "\n")
+	f.close()
+	DataCatalog.load_all()
+	var errors := DataCatalog.validate()
+	_refresh_lab_data()
+	if errors.is_empty():
+		status.text = "已保存 %s.json，全表校验通过" % t
+		status.modulate = Color(0.5, 1, 0.5)
+	else:
+		status.text = "已保存 %s.json，但有 %d 条校验错误（见“数据校验”页）" % [t, errors.size()]
+		status.modulate = Color(1, 0.7, 0.3)
+
+# ---------------- Tab2 结构化编辑器 ----------------
+
+func _build_struct_editor() -> Control:
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 8)
+
+	var top := HBoxContainer.new()
+	top.add_theme_constant_override("separation", 12)
+	v.add_child(top)
+
+	top.add_child(_mk_label("数据表："))
+	table_option_s = OptionButton.new()
+	table_option_s.custom_minimum_size = Vector2(200, 0)
+	for t in TABLE_FILES:
+		table_option_s.add_item("%s (%s)" % [TABLE_NAMES[t], t])
+	table_option_s.item_selected.connect(func(i): _select_table(TABLE_FILES[i]))
+	top.add_child(table_option_s)
+
+	var reload := Button.new()
+	reload.text = "重新加载"
+	reload.pressed.connect(_load_structured)
+	top.add_child(reload)
+
+	var save := Button.new()
+	save.text = "保存到 data/"
+	save.pressed.connect(_save_structured)
+	top.add_child(save)
+
+	struct_status = Label.new()
+	struct_status.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top.add_child(struct_status)
+
+	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	v.add_child(scroll)
+
+	var inner := VBoxContainer.new()
+	inner.custom_minimum_size = Vector2(660, 0)
+	scroll.add_child(inner)
+
+	struct_box = VBoxContainer.new()
+	struct_box.add_theme_constant_override("separation", 4)
+	inner.add_child(struct_box)
+
+	var hint := Label.new()
+	hint.text = "树状编辑：字典可改键名/添加键，数组可增删元素并上下排序；数值自动区分整数/小数。保存前自动写 .bak 并全表校验。res:// 仅开发环境可写。"
+	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	hint.modulate = Color(0.65, 0.65, 0.65)
+	v.add_child(hint)
+
+	_load_structured()
+	return v
+
+func _load_structured() -> void:
+	var t := _selected_table()
+	var parsed: Variant = JSON.parse_string(_read_table_text(t))
+	if parsed == null:
+		struct_data = null
+		struct_status.text = "加载失败：JSON 解析错误（请用“JSON 源码”页修复）"
+		struct_status.modulate = Color(1, 0.5, 0.5)
+		_rebuild_struct()
+		return
+	struct_data = parsed
+	struct_status.text = "已加载 %s.json（结构化）" % t
+	struct_status.modulate = Color(0.7, 0.9, 0.7)
+	_rebuild_struct()
+
+func _rebuild_struct() -> void:
+	for c in struct_box.get_children():
+		c.queue_free()
+	if struct_data == null:
+		var l := Label.new()
+		l.text = "（无数据）"
+		struct_box.add_child(l)
+		return
+	_build_struct_node(struct_box, "", struct_data, null, null, 0)
+
+func _mark_struct_dirty() -> void:
+	struct_status.text = "有未保存修改（记得保存到 data/）"
+	struct_status.modulate = Color(1, 0.8, 0.3)
+
+## 递归构建树节点。container/key 描述本节点在父级中的位置（键名或数组下标）。
+func _build_struct_node(parent: VBoxContainer, key_display: String, value: Variant, container: Variant, key, depth: int) -> void:
+	var wrap := MarginContainer.new()
+	wrap.add_theme_constant_override("margin_left", depth * 22)
+	parent.add_child(wrap)
+	var node_box := VBoxContainer.new()
+	node_box.add_theme_constant_override("separation", 2)
+	wrap.add_child(node_box)
+
+	var is_branch := value is Dictionary or value is Array
+	var header := HBoxContainer.new()
+	header.add_theme_constant_override("separation", 6)
+	node_box.add_child(header)
+
+	# 键名：字典子项可重命名，数组项显示下标，根节点显示表名
+	if container is Dictionary and key != null:
+		var key_edit := LineEdit.new()
+		key_edit.text = str(key)
+		key_edit.custom_minimum_size = Vector2(200, 0)
+		key_edit.text_submitted.connect(func(s): _rename_key(container, str(key), s))
+		header.add_child(key_edit)
+	else:
+		var klabel := Label.new()
+		klabel.text = key_display if key_display != "" else "(root)"
+		klabel.custom_minimum_size = Vector2(200, 0)
+		header.add_child(klabel)
+
+	if is_branch:
+		var shape := "{}" if value is Dictionary else "[]"
+		var info := Label.new()
+		info.text = "%s × %d" % [shape, (value as Variant).size()]
+		info.modulate = Color(0.6, 0.75, 0.9)
+		header.add_child(info)
+	else:
+		header.add_child(_scalar_editor(value, container, key))
+
+	if container != null:
+		var del := Button.new()
+		del.text = "×"
+		del.tooltip_text = "删除此节点"
+		del.pressed.connect(func(): _delete_struct_node(container, key))
+		header.add_child(del)
+	if container is Array and key != null:
+		var idx := int(key)
+		var up := Button.new()
+		up.text = "↑"
+		up.pressed.connect(func(): _move_struct_item(container, idx, -1))
+		header.add_child(up)
+		var down := Button.new()
+		down.text = "↓"
+		down.pressed.connect(func(): _move_struct_item(container, idx, 1))
+		header.add_child(down)
+
+	if is_branch:
+		var children := VBoxContainer.new()
+		node_box.add_child(children)
+		if value is Dictionary:
+			for k in (value as Dictionary):
+				_build_struct_node(children, str(k), value[k], value, k, depth + 1)
+			var add_row := HBoxContainer.new()
+			add_row.add_theme_constant_override("separation", 6)
+			children.add_child(add_row)
+			var name_edit := LineEdit.new()
+			name_edit.placeholder_text = "新键名"
+			name_edit.custom_minimum_size = Vector2(200, 0)
+			add_row.add_child(name_edit)
+			var add_btn := Button.new()
+			add_btn.text = "＋添加键"
+			var template: Variant = null
+			for k in (value as Dictionary):
+				template = value[k]
+				break
+			add_btn.pressed.connect(func(): _add_struct_key(value, name_edit, template))
+			add_row.add_child(add_btn)
+		else:
+			for i in (value as Array).size():
+				_build_struct_node(children, "[%d]" % i, value[i], value, i, depth + 1)
+			var add_btn2 := Button.new()
+			add_btn2.text = "＋添加元素"
+			add_btn2.pressed.connect(func(): _add_struct_element(value))
+			children.add_child(add_btn2)
+
+func _scalar_editor(value: Variant, container: Variant, key) -> Control:
+	if value is bool:
+		var cb := CheckBox.new()
+		cb.button_pressed = value
+		cb.toggled.connect(func(v): container[key] = v; _mark_struct_dirty())
+		return cb
+	if value is int or value is float:
+		var sb := SpinBox.new()
+		var as_int: bool = value is int or (value is float and value == floorf(value) and absf(value) < 1e9)
+		sb.step = 1.0 if as_int else 0.05
+		sb.min_value = -1000000.0
+		sb.max_value = 1000000.0
+		sb.value = float(value)
+		sb.custom_minimum_size = Vector2(130, 0)
+		sb.value_changed.connect(func(v): container[key] = int(v) if as_int else v; _mark_struct_dirty())
+		return sb
+	var le := LineEdit.new()
+	le.text = str(value)
+	le.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	le.text_changed.connect(func(s): container[key] = s; _mark_struct_dirty())
+	return le
+
+func _delete_struct_node(container: Variant, key) -> void:
+	if container is Dictionary:
+		(container as Dictionary).erase(key)
+	elif container is Array:
+		(container as Array).remove_at(int(key))
+	_mark_struct_dirty()
+	_rebuild_struct()
+
+func _move_struct_item(arr: Array, idx: int, dir: int) -> void:
+	var j := idx + dir
+	if j < 0 or j >= arr.size():
+		return
+	var tmp = arr[idx]
+	arr[idx] = arr[j]
+	arr[j] = tmp
+	_mark_struct_dirty()
+	_rebuild_struct()
+
+func _add_struct_key(container: Dictionary, name_edit: LineEdit, template: Variant) -> void:
+	var k := name_edit.text.strip_edges()
+	if k == "":
+		struct_status.text = "添加失败：键名为空"
+		struct_status.modulate = Color(1, 0.5, 0.5)
+		return
+	if container.has(k):
+		struct_status.text = "添加失败：键 %s 已存在" % k
+		struct_status.modulate = Color(1, 0.5, 0.5)
+		return
+	container[k] = _default_like(template)
+	_mark_struct_dirty()
+	_rebuild_struct()
+
+func _add_struct_element(arr: Array) -> void:
+	if arr.is_empty():
+		arr.append("")
+	else:
+		arr.append(_default_like(arr[arr.size() - 1]))
+	_mark_struct_dirty()
+	_rebuild_struct()
+
+func _rename_key(container: Dictionary, old_key: String, new_key: String) -> void:
+	var nk := new_key.strip_edges()
+	if nk == "" or nk == old_key:
+		return
+	if container.has(nk):
+		struct_status.text = "重命名失败：键 %s 已存在" % nk
+		struct_status.modulate = Color(1, 0.5, 0.5)
+		return
+	var ordered := {}
+	for k in container:
+		ordered[nk if k == old_key else str(k)] = container[k]
+	container.clear()
+	for k in ordered:
+		container[k] = ordered[k]
+	_mark_struct_dirty()
+	_rebuild_struct()
+
+## 按模板值的形状生成默认值（字典保留键、数值归零、字符串留空）。
+func _default_like(v: Variant) -> Variant:
+	if v is Dictionary:
+		var d := {}
+		for k in v:
+			d[k] = _default_like(v[k])
+		return d
+	if v is Array:
+		var a: Array = []
+		if not (v as Array).is_empty():
+			a.append(_default_like(v[0]))
+		return a
+	if v is bool:
+		return false
+	if v is int or v is float:
+		return 0
+	return ""
+
+func _save_structured() -> void:
+	if struct_data == null:
+		struct_status.text = "保存失败：当前无有效数据"
+		struct_status.modulate = Color(1, 0.5, 0.5)
+		return
+	_write_table(_selected_table(), struct_data, struct_status)
+	_load_table_text()
+
+# ---------------- Tab3 JSON 源码 ----------------
+
+func _build_raw_editor() -> Control:
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 8)
 
@@ -341,10 +632,10 @@ func _build_editor() -> Control:
 
 	top.add_child(_mk_label("数据表："))
 	table_option = OptionButton.new()
-	table_option.custom_minimum_size = Vector2(220, 0)
+	table_option.custom_minimum_size = Vector2(200, 0)
 	for t in TABLE_FILES:
 		table_option.add_item("%s (%s)" % [TABLE_NAMES[t], t])
-	table_option.item_selected.connect(func(_i): _load_table_text())
+	table_option.item_selected.connect(func(i): _select_table(TABLE_FILES[i]))
 	top.add_child(table_option)
 
 	var reload := Button.new()
@@ -358,7 +649,7 @@ func _build_editor() -> Control:
 	top.add_child(save)
 
 	editor_status = Label.new()
-	editor_status.custom_minimum_size = Vector2(420, 0)
+	editor_status.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(editor_status)
 
 	code_edit = CodeEdit.new()
@@ -368,39 +659,31 @@ func _build_editor() -> Control:
 	v.add_child(code_edit)
 
 	var hint := Label.new()
-	hint.text = "提示：保存前自动做 JSON 语法检查（语法错误不写入）；保存后写 .bak 备份、重载数据并全表校验。res:// 仅在开发环境可写，导出版只读。"
+	hint.text = "提示：保存前自动做 JSON 语法检查（语法错误不写入）；保存后写 .bak 备份、重载数据并全表校验。推荐日常用“结构化编辑”页，此页用于批量粘贴与兜底修复。"
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	hint.modulate = Color(0.65, 0.65, 0.65)
 	v.add_child(hint)
 
 	_load_table_text()
 	return v
 
-func _current_table() -> String:
-	return TABLE_FILES[clampi(table_option.selected, 0, TABLE_FILES.size() - 1)]
-
 func _load_table_text() -> void:
-	var t := _current_table()
-	var path := "res://data/%s.json" % t
-	var f := FileAccess.open(path, FileAccess.READ)
-	if f == null:
-		editor_status.text = "无法读取 %s" % path
-		editor_status.modulate = Color(1, 0.5, 0.5)
-		return
-	code_edit.text = f.get_as_text()
-	var parsed: Variant = JSON.parse_string(code_edit.text)
+	var t := _selected_table()
+	var text := _read_table_text(t)
+	code_edit.text = text
+	var parsed: Variant = JSON.parse_string(text)
 	var count_txt := "?"
 	if parsed is Dictionary:
-		var rows = parsed.get(t, [])
+		var rows = (parsed as Dictionary).get(t, [])
 		if rows is Array:
-			count_txt = "%d 条记录" % rows.size()
+			count_txt = "%d 条记录" % (rows as Array).size()
 		else:
 			count_txt = "%d 个键" % (parsed as Dictionary).keys().size()
 	editor_status.text = "已加载 %s.json（%s）" % [t, count_txt]
 	editor_status.modulate = Color(0.7, 0.9, 0.7)
 
 func _save_table() -> void:
-	var t := _current_table()
-	var path := "res://data/%s.json" % t
+	var t := _selected_table()
 	var parsed: Variant = JSON.parse_string(code_edit.text)
 	if parsed == null:
 		editor_status.text = "保存失败：JSON 语法错误，未写入"
@@ -410,29 +693,10 @@ func _save_table() -> void:
 		editor_status.text = "保存失败：顶层应包含 \"%s\" 数组/对象" % t
 		editor_status.modulate = Color(1, 0.5, 0.5)
 		return
-	if FileAccess.file_exists(path):
-		var old := FileAccess.open(path, FileAccess.READ)
-		var bak := FileAccess.open(path + ".bak", FileAccess.WRITE)
-		bak.store_string(old.get_as_text())
-		bak.close()
-	var f := FileAccess.open(path, FileAccess.WRITE)
-	if f == null:
-		editor_status.text = "保存失败：无法写入（环境只读？）"
-		editor_status.modulate = Color(1, 0.5, 0.5)
-		return
-	f.store_string(JSON.stringify(parsed, "  ") + "\n")
-	f.close()
-	DataCatalog.load_all()
-	var errors := DataCatalog.validate()
-	_refresh_lab_data()
-	if errors.is_empty():
-		editor_status.text = "已保存 %s.json，全表校验通过" % t
-		editor_status.modulate = Color(0.5, 1, 0.5)
-	else:
-		editor_status.text = "已保存 %s.json，但有 %d 条校验错误（见“数据校验”页）" % [t, errors.size()]
-		editor_status.modulate = Color(1, 0.7, 0.3)
+	_write_table(t, parsed, editor_status)
+	_load_structured()
 
-# ---------------- Tab3 数据校验 ----------------
+# ---------------- Tab4 数据校验 ----------------
 
 func _build_validator() -> Control:
 	var v := VBoxContainer.new()
@@ -469,3 +733,34 @@ func _run_validate() -> void:
 	else:
 		validate_output.text = "发现 %d 条错误：\n" % errors.size() + "\n".join(errors)
 		validate_output.modulate = Color(1, 0.5, 0.5)
+
+# ---------------- 自检 ----------------
+
+func _selftest() -> void:
+	var failures := 0
+	_recompile()
+	if enemy_bars_box.get_child_count() == 0:
+		printerr("SELFTEST FAIL: 实验台无权重输出")
+		failures += 1
+	_compare_vectors()
+	if compare_box.get_child_count() != 3:
+		printerr("SELFTEST FAIL: 向量对比未输出3组")
+		failures += 1
+	for i in TABLE_FILES.size():
+		_select_table(TABLE_FILES[i])
+		if JSON.parse_string(code_edit.text) == null:
+			printerr("SELFTEST FAIL: %s JSON 解析失败" % TABLE_FILES[i])
+			failures += 1
+		if struct_data == null:
+			printerr("SELFTEST FAIL: %s 结构化加载失败" % TABLE_FILES[i])
+			failures += 1
+	_run_validate()
+	if validate_output.text != "DATA OK":
+		printerr("SELFTEST FAIL: 全表校验未通过")
+		failures += 1
+	if failures == 0:
+		print("LAB SELFTEST PASSED")
+		get_tree().quit(0)
+	else:
+		printerr("LAB SELFTEST FAILED: %d" % failures)
+		get_tree().quit(1)
